@@ -157,4 +157,13 @@ export class SoundEngine {
     this._tone(280, 'sine', 0.18, 0.09, 170);
     this._tone(360, 'triangle', 0.18, 0.09, 520, 0.16);
   }
+
+  playAxolotlSummon() {
+    // Bubbly playful 4-note rising pop arpeggio for the Axolotl Squad!
+    const notes = [440, 554.37, 659.25, 880];
+    notes.forEach((f, i) => {
+      this._tone(f, 'sine', 0.13, 0.1, f * 1.18, i * 0.045);
+      this._tone(f * 1.5, 'triangle', 0.08, 0.04, null, i * 0.045);
+    });
+  }
 }

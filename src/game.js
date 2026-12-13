@@ -6,6 +6,7 @@ import {
   stepCharacterPhysics,
   computeCompanionInput,
   checkLeaderThreats,
+  updateHelperAxolotls,
   setExpression,
   aabb,
   clamp,
@@ -713,11 +714,16 @@ class BrasiliaDuoGame {
     this.elActiveImg.src = isGirl ? './assets/girl_avatar.png' : './assets/boy_avatar.png';
     this.elPartnerImg.src = isGirl ? './assets/boy_avatar.png' : './assets/girl_avatar.png';
     this.elActiveName.textContent = isGirl ? 'The Little Girl' : 'The Little Boy';
-    this.elActivePower.textContent = isGirl ? 'Shift: Red Tricycle Zoom' : 'Hold Shift/Space: Axolotl Glide';
+    this.elActivePower.textContent = isGirl ? 'Shift: Red Tricycle Zoom' : 'Shift / X: Axolotl Squad!';
     document.getElementById('hud-active-badge').dataset.char = this.activeId;
     if (this.elTouchAbility) {
-      this.elTouchAbility.textContent = isGirl ? '🚲' : '🪁';
-      this.elTouchAbility.setAttribute('aria-label', isGirl ? 'Red Tricycle Zoom' : 'Axolotl Glide');
+      if (isGirl) {
+        this.elTouchAbility.textContent = '🚲';
+        this.elTouchAbility.setAttribute('aria-label', 'Red Tricycle Zoom');
+      } else {
+        this.elTouchAbility.innerHTML = `<svg viewBox="0 0 32 24" width="30" height="22" aria-hidden="true"><path d="M5 6L1 2M9 5L9 1M23 5L23 1M27 6L31 2M27 12L31 12M5 12L1 12" stroke="#ee8e33" stroke-width="2.8" stroke-linecap="round"/><rect x="6" y="5" width="20" height="15" rx="3" fill="#b1bef5" stroke="#3b2419" stroke-width="1.8"/><rect x="10" y="10" width="3" height="3" fill="#332040"/><rect x="19" y="10" width="3" height="3" fill="#332040"/><rect x="14" y="12" width="4" height="2.2" fill="#dda6e3"/></svg>`;
+        this.elTouchAbility.setAttribute('aria-label', 'Summon Axolotl Squad');
+      }
     }
   }
 
@@ -817,6 +823,18 @@ class BrasiliaDuoGame {
         }
       }
 
+      // Helper Axolotl Squad attacking enemies!
+      const axTakedowns = updateHelperAxolotls(this.level, dt, this.particles, this.audio);
+      if (axTakedowns.length > 0) {
+        for (const td of axTakedowns) {
+          this.stageStomps += 1;
+          this.stageCollectionScore += 150;
+          this._triggerShake(4, 0.14);
+          this.particles.spawnPopup(td.x, td.y - 16, 'AXOLOTL +150!', '#b1bef5');
+        }
+        this._syncHud();
+      }
+
       // Threats (Quero-Quero, Redemoinho, Spiky Pequi)
       const threatRes = checkLeaderThreats(leader, this.level);
       if (threatRes) {
@@ -849,15 +867,16 @@ class BrasiliaDuoGame {
         this.particles.spawnHearts((leader.x + follower.x) * 0.5 + 16, Math.min(leader.y, follower.y) - 8, 2);
       }
 
-      // Collectibles (Ipê Blossoms & Watermelon/Sushi Snacks)
+      // Collectibles (Ipê Blossoms & Watermelon/Sushi Snacks — characters OR helper axolotls!)
+      const collectors = [...allChars, ...(this.level.axolotls || [])];
       for (const col of this.level.collectibles) {
         if (col.collected) continue;
-        for (const c of allChars) {
+        for (const c of collectors) {
           const dx = (c.x + c.w * 0.5) - col.x;
           const dy = (c.y + c.h * 0.5) - col.y;
           if (dx * dx + dy * dy < 34 * 34) {
             col.collected = true;
-            setExpression(c, 'laugh', 0.65);
+            if (c.expression !== undefined) setExpression(c, 'laugh', 0.65);
             if (col.type === 'blossom') {
               this.collectedBlossoms += 1;
               const streakBonus = Math.min(100, this.blossomCombo * 20);

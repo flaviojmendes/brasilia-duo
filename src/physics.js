@@ -44,7 +44,8 @@ export function createCharacter(id, x, y) {
     abilityTimer: 0,
     abilityCooldown: 0,
     tricycleTimer: 0, // Girl's red tricycle turbo dash
-    glideActive: false, // Boy's axolotl plush flutter glide
+    summonTimer: 0, // Boy's Axolotl Squad summon animation
+    glideActive: false,
     // Companion AI state
     catchupTimer: 0,
     catchupArc: null,
@@ -385,12 +386,19 @@ export function stepCharacterPhysics(char, input, level, dt, particles, audio, p
     }
     char.glideActive = false;
   } else {
-    // Boy: Axolotl Plush Flutter Glide (hold Shift/X or hold Jump while falling)
-    const wantsGlide = !char.onGround && char.vy > 40 && (input.abilityHeld || input.glideHeld);
-    char.glideActive = wantsGlide;
-    if (wantsGlide) {
-      setExpression(char, 'laugh', 0.15);
+    // Boy: Axolotl Squad Summon! Spawns 4 helper axolotls to attack enemies!
+    if (input.abilityJustPressed && char.abilityCooldown <= 0) {
+      char.abilityCooldown = 2.2;
+      char.summonTimer = 0.45;
+      char.scaleX = 1.14;
+      char.scaleY = 0.88;
+      setExpression(char, 'laugh', 0.75);
+      spawnAxolotlSquad(char, level, particles, audio);
     }
+    if (char.summonTimer > 0) {
+      char.summonTimer = Math.max(0, char.summonTimer - dt);
+    }
+    char.glideActive = false;
   }
 
   // Horizontal movement with silky acceleration & friction
@@ -914,11 +922,7 @@ export function computeCompanionInput(follower, leader, trail, level, dt) {
     input.jumpHeld = true;
   }
 
-  // Boy companion automatically uses his cute axolotl glide over wide drops!
-  if (follower.id === 'boy' && !follower.onGround && follower.vy > 110 && Math.abs(dx) > 40) {
-    input.glideHeld = true;
-  }
-
+  // Boy companion automatically summons helper axolotls when a threat is very close? Keep summon player-triggered!
   return input;
 }
 
@@ -1025,4 +1029,197 @@ export function checkLeaderThreats(leader, level) {
     }
   }
   return null;
+}
+
+// ============================================================================
+// BOY'S AXOLOTL SQUAD POWER — Summons multiple helper axolotls against enemies!
+// ============================================================================
+const AXOLOTL_VARIANTS = ['blue', 'lavender', 'cyan', 'pink'];
+
+export function spawnAxolotlSquad(boy, level, particles, audio) {
+  if (!level.axolotls) level.axolotls = [];
+  const originX = boy.x + boy.w * 0.5 + boy.facing * 12;
+  const originY = boy.y + 18;
+  const count = 4;
+
+  for (let i = 0; i < count; i++) {
+    const spreadVx = boy.facing * (185 + i * 48) + (Math.random() - 0.5) * 35;
+    const spreadVy = -(230 + i * 52);
+    level.axolotls.push({
+      x: originX - 13,
+      y: originY - 10,
+      w: 26,
+      h: 18,
+      vx: spreadVx,
+      vy: spreadVy,
+      facing: boy.facing,
+      onGround: false,
+      hopTimer: 0.15 + i * 0.08,
+      life: 6.5,
+      maxLife: 6.5,
+      variant: AXOLOTL_VARIANTS[i % AXOLOTL_VARIANTS.length],
+      spinTimer: 0,
+      hits: 0,
+      anim: Math.random() * 6,
+    });
+  }
+
+  // Cap active helper axolotls cleanly for smooth 60fps on mobile
+  while (level.axolotls.length > 10) {
+    level.axolotls.shift();
+  }
+
+  audio.playAxolotlSummon();
+  particles.spawnSparkles(originX, originY, '#99a8f2', 14);
+  particles.spawnSparkles(originX, originY, '#ee8e33', 8);
+  particles.spawnPopup(originX, originY - 22, 'AXOLOTL SQUAD!', '#b1bef5');
+}
+
+export function updateHelperAxolotls(level, dt, particles, audio) {
+  const takedowns = [];
+  if (!level.axolotls || level.axolotls.length === 0) return takedowns;
+
+  for (let i = level.axolotls.length - 1; i >= 0; i--) {
+    const ax = level.axolotls[i];
+    ax.life -= dt;
+    ax.anim += dt * 12;
+    ax.hopTimer -= dt;
+    ax.spinTimer = Math.max(0, ax.spinTimer - dt);
+
+    if (ax.life <= 0) {
+      particles.spawnSparkles(ax.x + ax.w * 0.5, ax.y + ax.h * 0.5, '#96a4e6', 6);
+      level.axolotls.splice(i, 1);
+      continue;
+    }
+
+    // 1. Seek nearest active enemy within 480px!
+    let target = null;
+    let bestDist = 480;
+    for (const th of (level.threats || [])) {
+      if (th.stunTimer > 0) continue;
+      const d = Math.hypot((th.x + th.w * 0.5) - (ax.x + ax.w * 0.5), (th.y + th.h * 0.5) - (ax.y + ax.h * 0.5));
+      if (d < bestDist) {
+        bestDist = d;
+        target = th;
+      }
+    }
+
+    if (target) {
+      const dx = (target.x + target.w * 0.5) - (ax.x + ax.w * 0.5);
+      const dy = (target.y + target.h * 0.5) - (ax.y + ax.h * 0.5);
+      const wantDir = dx >= 0 ? 1 : -1;
+      ax.facing = wantDir;
+      ax.vx = lerp(ax.vx, wantDir * 335, Math.min(1, dt * 8));
+
+      // Leap up eagerly toward aerial enemies (like Pequis) or ledges!
+      if (ax.onGround && (dy < -24 || (Math.abs(dx) < 120 && ax.hopTimer <= 0))) {
+        ax.vy = dy < -50 ? -555 : -370;
+        ax.onGround = false;
+        ax.hopTimer = 0.34;
+      }
+    } else {
+      // Playfully scamper & hop ahead scouting!
+      ax.vx = lerp(ax.vx, ax.facing * 230, Math.min(1, dt * 4));
+      if (ax.onGround && ax.hopTimer <= 0) {
+        ax.vy = -275;
+        ax.onGround = false;
+        ax.hopTimer = 0.32 + Math.random() * 0.2;
+      }
+    }
+
+    // Gravity
+    ax.vy = Math.min(MAX_FALL * 0.85, ax.vy + GRAVITY * 0.82 * dt);
+
+    // Move X & bounce softly off walls
+    ax.x += ax.vx * dt;
+    if (ax.x < 10) {
+      ax.x = 10;
+      ax.facing = 1;
+      ax.vx = Math.abs(ax.vx);
+    } else if (ax.x + ax.w > level.width - 10) {
+      ax.x = level.width - 10 - ax.w;
+      ax.facing = -1;
+      ax.vx = -Math.abs(ax.vx);
+    }
+    for (const s of level.solids) {
+      if (s.slope) continue;
+      if (aabb(ax.x, ax.y, ax.w, ax.h, s.x, s.y, s.w, s.h)) {
+        if (ax.vx > 0) ax.x = s.x - ax.w;
+        else ax.x = s.x + s.w;
+        // Try hopping over low walls, otherwise flip direction
+        if (ax.onGround) {
+          ax.vy = -420;
+          ax.onGround = false;
+        } else {
+          ax.facing = -ax.facing;
+          ax.vx = ax.facing * 200;
+        }
+      }
+    }
+
+    // Move Y & land on solids / slopes / oneways / buoys
+    const prevBottom = ax.y + ax.h;
+    ax.y += ax.vy * dt;
+    ax.onGround = false;
+
+    for (const s of level.solids) {
+      if (s.slope) {
+        const cx = ax.x + ax.w * 0.5;
+        if (cx >= s.x && cx <= s.x + s.w) {
+          const topY = getRampTopAt(s, cx);
+          if (ax.vy >= 0 && prevBottom <= topY + 20 && ax.y + ax.h >= topY - 2) {
+            ax.y = topY - ax.h;
+            ax.vy = 0;
+            ax.onGround = true;
+          }
+        }
+        continue;
+      }
+      if (aabb(ax.x, ax.y, ax.w, ax.h, s.x, s.y, s.w, s.h)) {
+        if (ax.vy >= 0 && prevBottom <= s.y + 18) {
+          ax.y = s.y - ax.h;
+          ax.vy = 0;
+          ax.onGround = true;
+        } else if (ax.vy < 0) {
+          ax.y = s.y + s.h;
+          ax.vy = 0;
+        }
+      }
+    }
+    for (const p of level.oneways) {
+      if (ax.vy >= 0 && ax.x + ax.w > p.x && ax.x < p.x + p.w && prevBottom <= p.y + 14 && ax.y + ax.h >= p.y) {
+        ax.y = p.y - ax.h;
+        ax.vy = 0;
+        ax.onGround = true;
+      }
+    }
+    // Axolotls LOVE water — bounce playfully off Lago Paranoá surface with a splash!
+    for (const w of level.waters) {
+      if (aabb(ax.x, ax.y, ax.w, ax.h, w.x, w.y + 4, w.w, w.h)) {
+        ax.y = w.y - ax.h + 4;
+        ax.vy = -340;
+        ax.onGround = false;
+        particles.spawnSplash(ax.x + ax.w * 0.5, w.y + 6, 5);
+      }
+    }
+
+    // 2. Attack / Stun any active enemy on contact!
+    for (const th of (level.threats || [])) {
+      if (th.stunTimer > 0) continue;
+      if (aabb(ax.x - 4, ax.y - 4, ax.w + 8, ax.h + 8, th.x, th.y, th.w, th.h)) {
+        th.stunTimer = 6.5; // Knocked out / harmless for 6.5 seconds!
+        ax.vy = -330;
+        ax.vx = -ax.facing * 140;
+        ax.spinTimer = 0.45;
+        ax.hits += 1;
+        takedowns.push({ x: th.x + th.w * 0.5, y: th.y, threat: th });
+        particles.spawnSparkles(th.x + th.w * 0.5, th.y + th.h * 0.5, '#96a4e6', 14);
+        particles.spawnHearts(ax.x + ax.w * 0.5, ax.y, 2);
+        audio.playStomp();
+        break;
+      }
+    }
+  }
+
+  return takedowns;
 }

@@ -941,6 +941,11 @@ export function drawLevelWorld(ctx, level, time) {
     else if (th.type === 'pequi') drawSpikyPequi(ctx, th, time);
   }
 
+  // 11e. Summoned Helper Axolotl Squad!!
+  for (const ax of (level.axolotls || [])) {
+    drawHelperAxolotl(ctx, ax, time);
+  }
+
   // 12. Collectibles (Ipê Blossoms & Watermelon / Sushi Snacks!)
   for (const col of level.collectibles) {
     if (col.collected) continue;
@@ -2029,6 +2034,12 @@ function drawCerradoWhirlwind(ctx, th, time) {
   const footY = th.y + th.h;
   ctx.translate(cx, footY);
 
+  const stunned = th.stunTimer > 0;
+  if (stunned) {
+    ctx.globalAlpha = 0.35;
+    ctx.scale(1.15, 0.38);
+  }
+
   // Swirling tapered dust-devil rings from bottom tip to wide top
   const rings = 6;
   for (let i = 0; i < rings; i++) {
@@ -2055,6 +2066,14 @@ function drawCerradoWhirlwind(ctx, th, time) {
     ctx.ellipse(ox, oy, 3.6, 2, a, 0, Math.PI * 2);
     ctx.fill();
   }
+  if (stunned) {
+    ctx.scale(1 / 1.15, 1 / 0.38);
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = '#ffd026';
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('✦ ✦', Math.sin(time * 9) * 5, -24);
+  }
   ctx.restore();
 }
 
@@ -2065,7 +2084,13 @@ function drawSpikyPequi(ctx, th, time) {
   const cy = th.y + th.h * 0.5;
   const r = Math.min(th.w, th.h) * 0.42;
   ctx.translate(cx, cy);
-  ctx.rotate(time * (th.axis === 'y' ? 2.2 : 4.2));
+  const stunned = th.stunTimer > 0;
+  if (stunned) {
+    ctx.globalAlpha = 0.38;
+    ctx.scale(0.85, 0.85);
+  } else {
+    ctx.rotate(time * (th.axis === 'y' ? 2.2 : 4.2));
+  }
 
   // Crisp warning spikes around the Cerrado fruit
   ctx.fillStyle = '#c94336';
@@ -2096,5 +2121,108 @@ function drawSpikyPequi(ctx, th, time) {
   ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+  ctx.restore();
+}
+
+// ============================================================================
+// BOY'S SUMMONED HELPER AXOLOTL SQUAD (Blocky Minecraft-style cute defenders!)
+// ============================================================================
+const AXOLOTL_PALETTES = {
+  blue: { top: '#b1bef5', mid: '#8696de', dark: '#6777c4', gill: '#ee8e33' },
+  lavender: { top: '#cfc0fa', mid: '#a791eb', dark: '#8069cc', gill: '#ff9b42' },
+  cyan: { top: '#a7edf5', mid: '#6ccad6', dark: '#489fb0', gill: '#f28735' },
+  pink: { top: '#ffc4df', mid: '#f294be', dark: '#cf6796', gill: '#ff6996' },
+};
+
+function drawHelperAxolotl(ctx, ax, time) {
+  const pal = AXOLOTL_PALETTES[ax.variant] || AXOLOTL_PALETTES.blue;
+  const cx = ax.x + ax.w * 0.5;
+  const footY = ax.y + ax.h;
+
+  ctx.save();
+  // Blink gently right before despawning
+  if (ax.life < 1.0 && Math.floor(time * 14) % 2 === 0) {
+    ctx.globalAlpha = 0.55;
+  }
+
+  // Ground shadow
+  if (ax.onGround) {
+    ctx.fillStyle = 'rgba(42, 26, 16, 0.2)';
+    ctx.beginPath();
+    ctx.ellipse(cx, footY + 1, 13, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.translate(cx, footY - 8);
+  if (ax.spinTimer > 0) {
+    ctx.rotate((0.45 - ax.spinTimer) * 14 * ax.facing);
+  }
+  ctx.scale(ax.facing * 0.96, 0.96);
+
+  ctx.strokeStyle = '#3b2419';
+  ctx.lineWidth = 1.4;
+  ctx.lineJoin = 'round';
+
+  // Wagging stepped blocky pixel tail
+  const wag = Math.sin(ax.anim) * 2.2;
+  ctx.fillStyle = pal.mid;
+  ctx.beginPath();
+  ctx.moveTo(-7, 0);
+  ctx.lineTo(-16, -2.5 + wag);
+  ctx.lineTo(-16, 3.5 + wag);
+  ctx.lineTo(-11.5, 5 + wag);
+  ctx.lineTo(-7, 4.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Blocky body
+  ctx.fillStyle = pal.mid;
+  ctx.beginPath();
+  ctx.roundRect(-8.5, -3.5, 13, 9, 1.5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = pal.dark;
+  ctx.fillRect(-8, 2.8, 12, 2.2);
+
+  // Scampering pixel feet
+  const step = Math.sin(ax.anim) * 2.2;
+  ctx.fillStyle = pal.mid;
+  ctx.fillRect(-7 + step, 5, 3, 4);
+  ctx.strokeRect(-7 + step, 5, 3, 4);
+  ctx.fillRect(0.5 - step, 5, 3, 4);
+  ctx.strokeRect(0.5 - step, 5, 3, 4);
+
+  // Jagged orange pixel gills!
+  ctx.fillStyle = pal.gill;
+  const gills = [
+    [[-1, -9], [-4, -12.5], [-1.5, -13.2], [1.2, -9.5]],
+    [[2.5, -9.5], [2.4, -13.5], [4.8, -13.2], [4.6, -9.5]],
+    [[10.5, -7.8], [15.0, -10.2], [15.8, -8.0], [11.5, -5.8]],
+    [[11.2, -4.5], [16.0, -5.0], [16.0, -2.8], [11.2, -2.4]],
+  ];
+  for (const pts of gills) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Cube head
+  ctx.fillStyle = pal.top;
+  ctx.beginPath();
+  ctx.roundRect(-0.5, -9.5, 12.6, 10.8, 1.5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cute pixel eyes & happy pink snout
+  ctx.fillStyle = '#332040';
+  ctx.fillRect(3.0, -5.2, 2.2, 2.2);
+  ctx.fillRect(8.8, -5.2, 2.2, 2.2);
+  ctx.fillStyle = '#dda6e3';
+  ctx.fillRect(5.6, -4.3, 2.8, 1.5);
+
   ctx.restore();
 }

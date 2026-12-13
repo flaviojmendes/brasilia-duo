@@ -6,7 +6,7 @@ A mobile-friendly 2D HTML5 Canvas platformer where you choose between two young 
 - **Always-Together Duo Gameplay:** Control either character while your partner smoothly follows, hops gaps & threats, helps press 2x Duo switches, and lets you bounce off their shoulders for a team boost. Switch control anytime (`Tab` / `E` or the touch `⇄` button).
 - **Distinct Character Abilities:**
   - **The Little Girl:** *Red Tricycle Zoom* (`Shift` / `X` / `🚲`) and nimble jumps.
-  - **The Little Boy:** *Axolotl Flutter Glide* (hold `Shift` / `Space` / `🪁` mid-air) and extra pushing power on stone blocks.
+  - **The Little Boy:** *Axolotl Squad* (`Shift` / `X`) — summons a squad of helper axolotls that seek out and knock out enemies (+150 pts) and help grab blossoms, plus extra pushing power on stone blocks.
 - **Brasília Threats, Friendly Capybaras & Checkpoints:**
   - Dodge or bounce atop patrolling **Quero-Quero** birds (`+150 pts`), leap over swirling **Redemoinho do Cerrado** dust devils, and time jumps past spiky **Pequi** pods.
   - Bounce off sleepy **Capybaras**, activate **Marco do Plano Piloto** checkpoints, and protect your 3 shared hearts (`❤❤❤`).

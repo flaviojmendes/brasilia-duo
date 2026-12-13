@@ -420,9 +420,10 @@ function drawLittleBoy(ctx, char, time, speedRatio) {
   const swing = char.onGround ? Math.sin(char.runCycle) * speedRatio : (char.vy < 0 ? 0.76 : -0.35);
 
   // Back arm (slate navy sleeve + ribbed cuff + warm hand)
+  const liftingPlush = char.summonTimer > 0;
   ctx.save();
   ctx.translate(-4.5, -29.5);
-  ctx.rotate(char.glideActive ? -2.42 : -swing * 0.74 - 0.14);
+  ctx.rotate(liftingPlush ? -2.35 : -swing * 0.74 - 0.14);
   drawBoyJacketArm(ctx, navyDark, skinMid, 0, 0, 12);
   ctx.restore();
 
@@ -525,10 +526,10 @@ function drawLittleBoy(ctx, char, time, speedRatio) {
 
   // Beloved Minecraft-style Blocky Blue Axolotl Plush Toy!!
   ctx.save();
-  if (char.glideActive) {
-    const bob = Math.sin(time * 14) * 2.2;
-    ctx.translate(4.5, -63 + bob);
-    ctx.rotate(-0.12 + char.sway * 0.14);
+  if (liftingPlush) {
+    const bob = Math.sin(time * 18) * 2.2;
+    ctx.translate(6.5, -56 + bob);
+    ctx.rotate(-0.18 + char.sway * 0.14);
     drawMinecraftAxolotlPlush(ctx, 1.08, time);
   } else {
     const bounce = Math.sin(char.runCycle * 2) * speedRatio * 1.7;
@@ -538,10 +539,10 @@ function drawLittleBoy(ctx, char, time, speedRatio) {
   }
   ctx.restore();
 
-  // Front arm (hugging the axolotl plush or lifting it up when gliding)
+  // Front arm (hugging the axolotl plush or lifting it up to summon the Axolotl Squad!)
   ctx.save();
   ctx.translate(2.5, -29.5);
-  ctx.rotate(char.glideActive ? -2.55 : (swing * 0.3 - 0.52));
+  ctx.rotate(liftingPlush ? -2.48 : (swing * 0.3 - 0.52));
   drawBoyJacketArm(ctx, navy, skinLight, 0, 0, 11.5);
   ctx.restore();
 

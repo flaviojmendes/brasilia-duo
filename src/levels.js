@@ -96,6 +96,7 @@ export function createLevel(index) {
     h: cap.h || 32,
     bounceAnim: 0,
   }));
+  lvl.axolotls = [];
   lvl.threats = (lvl.threats || []).map(th => ({
     ...th,
     x: th.x ?? th.x1 ?? 0,
@@ -230,7 +231,7 @@ function buildStage2Congresso() {
     height: H,
     spawn: { x: 100, y: G - 60 },
     hints: [
-      { x: 240, y: G - 140, text: 'Jump over Redemoinho dust devils or glide past!' },
+      { x: 260, y: G - 140, text: 'Boy Special (Shift / X): Summon Helper Axolotls to beat enemies!' },
       { x: 1940, y: G - 165, text: 'Stand BOTH kids on the 2x DUO switch!' },
     ],
     decorations: [
