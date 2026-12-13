@@ -1045,19 +1045,19 @@ class BrasiliaDuoGame {
 
 function drawWorldHint(ctx, x, y, text) {
   ctx.save();
-  ctx.font = '600 12px "Nunito", system-ui, sans-serif';
+  ctx.font = '600 11.5px "Nunito", system-ui, sans-serif';
   const metrics = ctx.measureText(text);
   const padX = 12;
   const bw = metrics.width + padX * 2;
-  const bh = 26;
-  ctx.fillStyle = 'rgba(255, 250, 238, 0.9)';
-  ctx.strokeStyle = 'rgba(59, 39, 30, 0.35)';
-  ctx.lineWidth = 1.4;
+  const bh = 24;
+  ctx.fillStyle = 'rgba(28, 40, 54, 0.72)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.roundRect(x - bw * 0.5, y - bh * 0.5, bw, bh, 13);
+  ctx.roundRect(x - bw * 0.5, y - bh * 0.5, bw, bh, 6);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#3b271e';
+  ctx.fillStyle = '#f5f4f0';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, x, y + 0.5);

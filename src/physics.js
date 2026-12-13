@@ -285,8 +285,8 @@ export function updateWorldObstacles(level, dt, chars, particles, audio) {
         th.dir = -1;
       }
       th.anim += dt * 11;
-    } else if (th.type === 'pequi') {
-      // Rhythmic bobbing or rolling spiky Cerrado pequi
+    } else if (th.type === 'pequi' || th.type === 'sprinkler') {
+      // Rhythmic oscillating lawn sprinkler spray or ground sweep
       th.anim += dt * (th.speed || 2.4);
       if (th.axis === 'y') {
         const s = 0.5 - 0.5 * Math.cos(th.anim + (th.phase || 0));
