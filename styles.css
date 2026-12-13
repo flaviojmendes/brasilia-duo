@@ -227,7 +227,43 @@ html, body {
   font-size: 13px;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-stats-pill {
+  gap: 11px;
+}
+
+.hearts-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.heart-full {
+  color: #e04642;
+  text-shadow: 0 1px 0 rgba(255,255,255,0.6);
+}
+
+.heart-empty {
+  color: rgba(59, 39, 30, 0.28);
+}
+
+.score-chip {
+  color: #9e5c06;
+}
+
+.pill-star {
+  color: #f4b71a;
+  margin-left: 4px;
+  font-size: 11px;
+}
+
+.stage-pill.active .pill-star {
+  color: #ffe36e;
 }
 
 .icon-btn {
@@ -529,21 +565,74 @@ kbd {
   border-color: var(--teal);
 }
 
+.clear-stars {
+  font-size: 32px;
+  letter-spacing: 5px;
+  margin: 4px 0 4px;
+  line-height: 1;
+}
+
+.stars-lit {
+  color: #f2b718;
+  text-shadow: 0 2px 6px rgba(242, 183, 24, 0.45);
+}
+
+.stars-dim {
+  color: rgba(59, 39, 30, 0.18);
+}
+
 #clear-stats {
   display: flex;
   justify-content: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin: 14px 0 20px;
+  margin: 12px 0 18px;
 }
 
-.stat-chip {
+.score-breakdown {
+  width: 100%;
   background: #ffffff;
   border: 2px solid rgba(59, 39, 30, 0.16);
-  border-radius: 14px;
-  padding: 8px 14px;
-  font-size: 13.5px;
+  border-radius: 16px;
+  padding: 12px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.score-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
   font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.score-row strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.score-row.score-total {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 2px dashed rgba(59, 39, 30, 0.14);
+  font-size: 15.5px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.score-row.score-total strong {
+  color: var(--cobalt);
+  font-size: 17px;
+}
+
+.score-row.score-total small {
+  font-weight: 700;
+  color: var(--ink-soft);
+  margin-left: 4px;
 }
 
 .clear-actions {
@@ -787,7 +876,13 @@ body.touch-active .hud-footer-hint {
     display: none;
   }
   .counter-chip {
-    font-size: 11.5px;
+    font-size: 11px;
+  }
+  .hide-xs {
+    display: none;
+  }
+  .hearts-row {
+    font-size: 13px;
   }
   .icon-btn {
     width: 34px;

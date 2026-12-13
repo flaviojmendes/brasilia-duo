@@ -11,6 +11,11 @@ export function drawCharacter(ctx, char, isLeader, time) {
 
   ctx.save();
 
+  // Soft invulnerability blink right after a threat bump
+  if (char.invulnTimer > 0 && Math.floor(time * 16) % 2 === 0) {
+    ctx.globalAlpha = 0.48;
+  }
+
   // Soft watercolor ground shadow
   if (char.onGround) {
     ctx.fillStyle = 'rgba(42, 26, 16, 0.24)';

@@ -36,6 +36,41 @@ const PALETTES = {
     ipeLight: '#ffdd52',
     ipeShade: '#c98800',
   },
+  midday: {
+    skyTop: '#1675d1',
+    skyMid: '#5fc2f2',
+    skyLow: '#e8f6ec',
+    sunColor: '#fffbe0',
+    sunGlow: 'rgba(255, 248, 190, 0.4)',
+    sunPos: [0.56, 0.16],
+    cloudColor: 'rgba(255, 255, 255, 0.94)',
+    horizonTint: '#b4d6d9',
+    cerradoHorizon: '#8ca17a',
+    midCityTint: '#d5e4e8',
+    waterTop: '#31a3cf',
+    waterBot: '#19698f',
+    // Ipê Roxo (vibrant purple Brasília Cerrado blossoms!)
+    ipeColor: '#9c4cc2',
+    ipeLight: '#cc87ed',
+    ipeShade: '#712e94',
+  },
+  golden: {
+    skyTop: '#2a569e',
+    skyMid: '#d98a64',
+    skyLow: '#ffe1a1',
+    sunColor: '#fff0b0',
+    sunGlow: 'rgba(255, 195, 102, 0.46)',
+    sunPos: [0.78, 0.27],
+    cloudColor: 'rgba(255, 234, 206, 0.85)',
+    horizonTint: '#c4a89d',
+    cerradoHorizon: '#b56e4e',
+    midCityTint: '#dec7b6',
+    waterTop: '#4b98b8',
+    waterBot: '#245875',
+    ipeColor: '#f5b400',
+    ipeLight: '#ffe05c',
+    ipeShade: '#c47e00',
+  },
   sunset: {
     skyTop: '#2f245c',
     skyMid: '#c45368',
@@ -157,6 +192,17 @@ export function drawBrasiliaBackground(ctx, viewW, viewH, camX, level, time) {
     drawMuseuNacional(ctx, px2 + 640, midBaseY + 2, 0.95);
     drawAuthenticCatedral(ctx, px2 + 1040, midBaseY + 4, 1.05, time);
     drawEsplanadaMinisterios(ctx, px2 + 1440, midBaseY, 3);
+  } else if (level.theme === 'midday') {
+    // Parque da Cidade Sarah Kubitschek + iconic Foguetinho + towering Torre de TV!
+    drawDistantSuperquadras(ctx, px2 + 80, midBaseY + 6, '#d8e6eb');
+    drawFoguetinhoParque(ctx, px2 + 540, midBaseY + 4, 0.95);
+    drawAuthenticTorreDeTV(ctx, px2 + 1020, midBaseY + 4, 'morning');
+    drawEsplanadaMinisterios(ctx, px2 + 1380, midBaseY + 4, 2);
+  } else if (level.theme === 'golden') {
+    // Superquadra 308 Sul (SQS 308) Pilotis Residential Blocks + Igrejinha N. S. de Fátima!
+    drawSuperquadraBlock(ctx, px2 + 120, midBaseY + 2, 0.95);
+    drawIgrejinhaFatima(ctx, px2 + 690, midBaseY + 4, 0.96);
+    drawSuperquadraBlock(ctx, px2 + 1140, midBaseY + 2, 0.95);
   } else {
     // Eixo Monumental → Congresso Nacional & Praça dos Três Poderes!
     drawMuseuNacional(ctx, px2 + 130, midBaseY + 4, 0.68);
@@ -838,6 +884,10 @@ export function drawLevelWorld(ctx, level, time) {
       else if (dec.kind === 'congresso') drawAuthenticCongresso(ctx, dec.x, dec.y, dec.scale || 1);
       else if (dec.kind === 'bandeira') drawBandeiraNacional(ctx, dec.x, dec.y, dec.scale || 1, time);
       else if (dec.kind === 'alvorada') drawAuthenticPalacioAlvorada(ctx, dec.x, dec.y, dec.scale || 1);
+      else if (dec.kind === 'foguetinho') drawFoguetinhoParque(ctx, dec.x, dec.y, dec.scale || 1);
+      else if (dec.kind === 'igrejinha') drawIgrejinhaFatima(ctx, dec.x, dec.y, dec.scale || 1);
+      else if (dec.kind === 'superquadra') drawSuperquadraBlock(ctx, dec.x, dec.y, dec.scale || 1);
+      else if (dec.kind === 'torre') drawHeroTorreDeTV(ctx, dec.x, dec.y, dec.scale || 1);
     }
   }
 
@@ -873,6 +923,23 @@ export function drawLevelWorld(ctx, level, time) {
 
   // 11. Buoyant Lago Paranoá rafts
   for (const b of level.buoys) drawBuoy(ctx, b);
+
+  // 11b. Checkpoints (Marco do Plano Piloto)
+  for (const cp of (level.checkpoints || [])) {
+    drawCheckpoint(ctx, cp, time);
+  }
+
+  // 11c. Friendly Chill Capybaras
+  for (const cap of (level.capybaras || [])) {
+    drawFriendlyCapybara(ctx, cap, time);
+  }
+
+  // 11d. Brasília Threats (Quero-Quero birds, Redemoinho dust devils, Spiky Pequi)
+  for (const th of (level.threats || [])) {
+    if (th.type === 'quero') drawQueroQuero(ctx, th, time);
+    else if (th.type === 'whirlwind') drawCerradoWhirlwind(ctx, th, time);
+    else if (th.type === 'pequi') drawSpikyPequi(ctx, th, time);
+  }
 
   // 12. Collectibles (Ipê Blossoms & Watermelon / Sushi Snacks!)
   for (const col of level.collectibles) {
@@ -1552,5 +1619,482 @@ function drawStageGoal(ctx, goal, time) {
   ctx.textAlign = 'center';
   ctx.fillText(goal.label || 'FINISH!', cx, baseY - 111);
 
+  ctx.restore();
+}
+
+// ============================================================================
+// NEW AUTHENTIC BRASÍLIA LANDMARKS (Parque da Cidade, Igrejinha, SQS 308, Torre de TV)
+// ============================================================================
+
+// Beloved Foguetinho do Parque da Cidade Sarah Kubitschek (vintage red-and-white rocket playground!)
+export function drawFoguetinhoParque(ctx, cx, baseY, scale = 1) {
+  ctx.save();
+  ctx.translate(cx, baseY);
+  ctx.scale(scale, scale);
+
+  // Rocket tail fins
+  ctx.fillStyle = '#d14338';
+  ctx.strokeStyle = '#3b271e';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-18, -28);
+  ctx.lineTo(-34, 0);
+  ctx.lineTo(-14, -6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(18, -28);
+  ctx.lineTo(34, 0);
+  ctx.lineTo(14, -6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Fuselage body
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.moveTo(-18, -8);
+  ctx.quadraticCurveTo(-22, -62, 0, -118);
+  ctx.quadraticCurveTo(22, -62, 18, -8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Iconic red nosecone & horizontal stripe
+  ctx.fillStyle = '#d14338';
+  ctx.beginPath();
+  ctx.moveTo(-10, -86);
+  ctx.quadraticCurveTo(0, -118, 10, -86);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillRect(-17.5, -36, 35, 10);
+
+  // Round porthole windows + curving playground slide on the right!
+  ctx.fillStyle = '#4f9ec9';
+  ctx.beginPath();
+  ctx.arc(0, -64, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, -47, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Shiny metallic playground slide coming out of the Foguetinho
+  ctx.strokeStyle = '#d0d9e2';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(16, -42);
+  ctx.quadraticCurveTo(36, -24, 52, -3);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// Igrejinha Nossa Senhora de Fátima (EQS 307/308) — Niemeyer's curving nuns'-cornette roof + Athos Bulcão dove tiles!
+export function drawIgrejinhaFatima(ctx, cx, baseY, scale = 1) {
+  ctx.save();
+  ctx.translate(cx, baseY);
+  ctx.scale(scale, scale);
+
+  // Authentic Athos Bulcão blue-and-white ceramic curved sanctuary wall!
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(-84, -66, 168, 66, [8, 8, 0, 0]);
+  ctx.clip();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(-84, -66, 168, 66);
+  // Signature Igrejinha blue & white dove/star tile grid!
+  const tile = 18;
+  for (let y = -66; y < 0; y += tile) {
+    for (let x = -84; x < 84; x += tile) {
+      const alt = ((Math.floor(x / tile) + Math.floor(y / tile)) & 1) === 0;
+      ctx.fillStyle = alt ? '#1b6bb5' : '#4096d6';
+      ctx.beginPath();
+      ctx.moveTo(x + 9, y + 2);
+      ctx.lineTo(x + 16, y + 9);
+      ctx.lineTo(x + 9, y + 16);
+      ctx.lineTo(x + 2, y + 9);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // White slender triangular Niemeyer roof pillars
+  ctx.fillStyle = '#f5f7fa';
+  ctx.strokeStyle = '#8b99a8';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-98, 0);
+  ctx.lineTo(-86, -68);
+  ctx.lineTo(-78, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(78, 0);
+  ctx.lineTo(86, -68);
+  ctx.lineTo(98, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Iconic swooping triangular arched concrete canopy roof (shaped like a nun's cornette!)
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#7f8f9e';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-116, -60);
+  ctx.quadraticCurveTo(0, -118, 116, -60);
+  ctx.quadraticCurveTo(0, -82, -116, -60);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Small cross above the sanctuary peak
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(0, -90);
+  ctx.lineTo(0, -112);
+  ctx.moveTo(-6, -104);
+  ctx.lineTo(6, -104);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// Authentic Superquadra 308 Sul Residential Block (6-story elevated pilotis + colorful cobogó!)
+export function drawSuperquadraBlock(ctx, cx, baseY, scale = 1) {
+  ctx.save();
+  ctx.translate(cx, baseY);
+  ctx.scale(scale, scale);
+
+  // Open ground-floor pilotis columns
+  ctx.fillStyle = '#dce3ea';
+  for (let i = -4; i <= 4; i++) {
+    ctx.fillRect(i * 28 - 4, -36, 8, 36);
+  }
+
+  // Main horizontal modernist slab (6 residential floors)
+  ctx.fillStyle = '#f6f4ee';
+  ctx.strokeStyle = '#9aa6b2';
+  ctx.lineWidth = 1.6;
+  ctx.fillRect(-132, -138, 264, 104);
+  ctx.strokeRect(-132, -138, 264, 104);
+
+  // Authentic Brasília cobogó / colorful brise-soleil sun-breaker façade panels!
+  const cobogoCols = ['#2a7bc2', '#e8b931', '#3d9994', '#d9694a'];
+  for (let row = 0; row < 5; row++) {
+    const ry = -130 + row * 19;
+    // Glass ribbon window
+    ctx.fillStyle = '#5c8fb5';
+    ctx.fillRect(-124, ry, 248, 11);
+    // Colorful brise-soleil louver blocks
+    for (let c = 0; c < 6; c++) {
+      ctx.fillStyle = cobogoCols[(row + c) % cobogoCols.length];
+      ctx.fillRect(-122 + c * 42, ry, 14, 11);
+    }
+  }
+  ctx.restore();
+}
+
+// Close-up Hero Torre de TV + Fonte Luminosa for Stage 3 Finish!
+export function drawHeroTorreDeTV(ctx, cx, baseY, scale = 1) {
+  ctx.save();
+  ctx.translate(cx, baseY);
+  ctx.scale(scale, scale);
+  drawAuthenticTorreDeTV(ctx, 0, 0, 'morning');
+  ctx.restore();
+}
+
+// ============================================================================
+// CHECKPOINTS, FRIENDLY CAPYBARAS & BRASÍLIA THREATS
+// ============================================================================
+
+function drawCheckpoint(ctx, cp, time) {
+  ctx.save();
+  ctx.translate(cp.x, cp.y);
+
+  // White modernist Brasília obelisk milestone
+  ctx.fillStyle = '#f4f6f8';
+  ctx.strokeStyle = '#3b271e';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.roundRect(-8, -68, 16, 68, [6, 6, 0, 0]);
+  ctx.fill();
+  ctx.stroke();
+
+  // Athos Bulcão blue/gold band
+  ctx.fillStyle = cp.activated ? '#4ad66d' : '#1f6fb8';
+  ctx.fillRect(-6, -42, 12, 12);
+  ctx.fillStyle = '#f2bd24';
+  ctx.beginPath();
+  ctx.moveTo(-6, -42);
+  ctx.lineTo(6, -42);
+  ctx.lineTo(-6, -30);
+  ctx.closePath();
+  ctx.fill();
+
+  // Pennant flag pops up and waves when activated!
+  const flagY = cp.activated ? -66 : -36;
+  const wave = cp.activated ? Math.sin(time * 7) * 3 : 0;
+  ctx.fillStyle = cp.activated ? '#ffca18' : '#b8c4d0';
+  ctx.strokeStyle = '#3b271e';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(8, flagY);
+  ctx.lineTo(36, flagY + 8 + wave);
+  ctx.lineTo(8, flagY + 18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  if (cp.activated) {
+    ctx.fillStyle = '#fff9df';
+    ctx.font = '800 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('★', 0, -74 + Math.sin(time * 5) * 2);
+  }
+  ctx.restore();
+}
+
+function drawFriendlyCapybara(ctx, cap, time) {
+  ctx.save();
+  const squash = (cap.bounceAnim || 0) * 6;
+  const cx = cap.x + cap.w * 0.5;
+  const baseY = cap.y + cap.h;
+  ctx.translate(cx, baseY);
+  ctx.scale(1 + squash * 0.025, 1 - squash * 0.03);
+
+  // Cozy brown lounging capybara body!
+  ctx.fillStyle = '#996a48';
+  ctx.strokeStyle = '#3b271e';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.ellipse(-2, -13, 25, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Warm lighter belly shading
+  ctx.fillStyle = '#b5845d';
+  ctx.beginPath();
+  ctx.ellipse(-4, -15, 18, 8, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Classic boxy friendly capybara snout/head
+  ctx.fillStyle = '#8a5d3e';
+  ctx.beginPath();
+  ctx.roundRect(14, -27, 18, 14, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cute tiny round ear
+  ctx.fillStyle = '#734a2f';
+  ctx.beginPath();
+  ctx.arc(17, -27, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Peaceful chill half-closed happy eye & snout line
+  ctx.strokeStyle = '#3b271e';
+  ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  ctx.moveTo(22, -22);
+  ctx.lineTo(27, -22);
+  ctx.stroke();
+  ctx.fillStyle = '#3b271e';
+  ctx.beginPath();
+  ctx.arc(30.5, -20.5, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Tiny golden Ipê blossom resting peacefully on the capybara's head!
+  const bob = Math.sin(time * 3 + cap.x) * 0.8;
+  ctx.fillStyle = '#ffd026';
+  ctx.beginPath();
+  ctx.arc(21, -30 + bob, 3.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#3b271e';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+// THREAT 1: Quero-Quero (Brasília's famous territorial grass-guarding bird!)
+function drawQueroQuero(ctx, th, time) {
+  ctx.save();
+  const cx = th.x + th.w * 0.5;
+  const footY = th.y + th.h;
+  ctx.translate(cx, footY);
+
+  const stunned = th.stunTimer > 0;
+  if (stunned) {
+    ctx.globalAlpha = 0.72;
+    ctx.scale(th.dir, 0.72);
+  } else {
+    ctx.scale(th.dir, 1);
+  }
+
+  // Long pink-red lapwing legs striding briskly
+  const stride = stunned ? 0 : Math.sin(th.anim) * 5;
+  ctx.strokeStyle = '#d45058';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-4, -12);
+  ctx.lineTo(-4 - stride, 0);
+  ctx.moveTo(4, -12);
+  ctx.lineTo(4 + stride, 0);
+  ctx.stroke();
+
+  // Grey-brown feathered back & white belly
+  ctx.fillStyle = '#f8f9fb';
+  ctx.strokeStyle = '#3b271e';
+  ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  ctx.ellipse(0, -18, 16, 10.5, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Olive-grey wing (flaps sharply when alerted!)
+  const flap = th.alert && !stunned ? Math.sin(time * 24) * 6 : Math.sin(th.anim * 0.5) * 1.5;
+  ctx.fillStyle = '#8b8378';
+  ctx.beginPath();
+  ctx.ellipse(-4, -20 - flap * 0.3, 13, 6.5, -0.25 - flap * 0.04, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Signature black Quero-Quero chest bib!
+  ctx.fillStyle = '#252629';
+  ctx.beginPath();
+  ctx.ellipse(8, -17, 6.5, 8.2, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Head & iconic spiky black rear crest!
+  ctx.fillStyle = '#c4beb6';
+  ctx.beginPath();
+  ctx.arc(11, -28, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Long black crest feathers sticking back from crown
+  ctx.strokeStyle = '#252629';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(7, -33);
+  ctx.lineTo(-4, -39);
+  ctx.moveTo(6, -31);
+  ctx.lineTo(-3, -34);
+  ctx.stroke();
+
+  // Red-orange beak & fierce little red eye!
+  ctx.fillStyle = '#e04f3d';
+  ctx.beginPath();
+  ctx.moveTo(17, -29);
+  ctx.lineTo(25, -26.5);
+  ctx.lineTo(17, -24.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#3b271e';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#e03c31';
+  ctx.beginPath();
+  ctx.arc(13.5, -29, 2.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Alert "!" badge or dizzy stun stars
+  ctx.scale(th.dir, 1); // unflip text
+  if (stunned) {
+    ctx.fillStyle = '#ffd026';
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('✦ ✦', Math.sin(time * 9) * 5, -44);
+  } else if (th.alert) {
+    ctx.fillStyle = '#e03c31';
+    ctx.font = '900 15px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('!', 0, -43 + Math.sin(time * 18) * 2);
+  }
+  ctx.restore();
+}
+
+// THREAT 2: Redemoinho do Cerrado (Swirling Brasília dry-season red-earth dust devil!)
+function drawCerradoWhirlwind(ctx, th, time) {
+  ctx.save();
+  const cx = th.x + th.w * 0.5;
+  const footY = th.y + th.h;
+  ctx.translate(cx, footY);
+
+  // Swirling tapered dust-devil rings from bottom tip to wide top
+  const rings = 6;
+  for (let i = 0; i < rings; i++) {
+    const t = i / (rings - 1);
+    const ry = -6 - t * (th.h - 10);
+    const rx = 7 + t * 17;
+    const wob = Math.sin(time * 12 + i * 1.4) * (3 + t * 4);
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(186, 86, 54, 0.72)' : 'rgba(224, 134, 92, 0.65)';
+    ctx.strokeStyle = 'rgba(110, 42, 22, 0.5)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(wob, ry, rx, 5.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Whirling Cerrado leaves & red dust specks orbiting the funnel!
+  ctx.fillStyle = '#f2bd24';
+  for (let k = 0; k < 4; k++) {
+    const a = time * 8 + k * 1.6;
+    const ox = Math.cos(a) * (14 + k * 2.5);
+    const oy = -14 - k * 9 + Math.sin(a * 1.5) * 3;
+    ctx.beginPath();
+    ctx.ellipse(ox, oy, 3.6, 2, a, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// THREAT 3: Pequi Espinhoso (Spiky Cerrado Pequi hazard!)
+function drawSpikyPequi(ctx, th, time) {
+  ctx.save();
+  const cx = th.x + th.w * 0.5;
+  const cy = th.y + th.h * 0.5;
+  const r = Math.min(th.w, th.h) * 0.42;
+  ctx.translate(cx, cy);
+  ctx.rotate(time * (th.axis === 'y' ? 2.2 : 4.2));
+
+  // Crisp warning spikes around the Cerrado fruit
+  ctx.fillStyle = '#c94336';
+  ctx.strokeStyle = '#3b271e';
+  ctx.lineWidth = 1.4;
+  const spikes = 10;
+  for (let i = 0; i < spikes; i++) {
+    const a = (i / spikes) * Math.PI * 2;
+    ctx.save();
+    ctx.rotate(a);
+    ctx.beginPath();
+    ctx.moveTo(r - 3, -3.5);
+    ctx.lineTo(r + 7, 0);
+    ctx.lineTo(r - 3, 3.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Greenish-gold Cerrado pequi core
+  const g = ctx.createRadialGradient(-3, -3, 2, 0, 0, r);
+  g.addColorStop(0, '#f2d04b');
+  g.addColorStop(0.65, '#769e42');
+  g.addColorStop(1, '#4c6e29');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
   ctx.restore();
 }

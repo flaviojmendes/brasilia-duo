@@ -1,17 +1,32 @@
-// Three handcrafted Brasília, Brazil obstacle stages
-// Every gap, step, seesaw, fountain, and duo switch is tuned to our exact physics constants
+// Five handcrafted Brasília, Brazil obstacle stages
+// Includes authentic landmarks, playful Cerrado threats, friendly capybaras, checkpoints, and Par Times
+
+export const STAGE_META = [
+  { id: 0, shortName: '1. Esplanada & Catedral', parTime: 55 },
+  { id: 1, shortName: '2. Congresso Nacional', parTime: 65 },
+  { id: 2, shortName: '3. Parque da Cidade', parTime: 68 },
+  { id: 3, shortName: '4. SQS 308 & Igrejinha', parTime: 72 },
+  { id: 4, shortName: '5. Ponte JK & Alvorada', parTime: 75 },
+];
 
 export function getLevelCount() {
-  return 3;
+  return STAGE_META.length;
 }
 
 export function createLevel(index) {
-  const builders = [buildStage1Esplanada, buildStage2Congresso, buildStage3PonteJK];
+  const builders = [
+    buildStage1Esplanada,
+    buildStage2Congresso,
+    buildStage3ParqueCidade,
+    buildStage4SQS308,
+    buildStage5PonteJK,
+  ];
   const fn = builders[index % builders.length];
   const lvl = fn();
   lvl.index = index;
+  lvl.parTime = lvl.parTime || STAGE_META[index % STAGE_META.length].parTime;
   lvl.time = 0;
-  // Normalize defaults
+
   lvl.movingPlatforms = (lvl.movingPlatforms || []).map(m => ({
     ...m,
     kind: 'moving',
@@ -71,27 +86,49 @@ export function createLevel(index) {
     ...c,
     collected: false,
   }));
+  lvl.checkpoints = (lvl.checkpoints || []).map(cp => ({
+    ...cp,
+    activated: false,
+  }));
+  lvl.capybaras = (lvl.capybaras || []).map(cap => ({
+    ...cap,
+    w: cap.w || 58,
+    h: cap.h || 32,
+    bounceAnim: 0,
+  }));
+  lvl.threats = (lvl.threats || []).map(th => ({
+    ...th,
+    x: th.x ?? th.x1 ?? 0,
+    y: th.y ?? th.y1 ?? 0,
+    w: th.w || (th.type === 'quero' ? 38 : th.type === 'whirlwind' ? 36 : 30),
+    h: th.h || (th.type === 'quero' ? 36 : th.type === 'whirlwind' ? 54 : 30),
+    dir: th.dir || 1,
+    anim: 0,
+    stunTimer: 0,
+    alert: false,
+  }));
   return lvl;
 }
 
+// ============================================================================
 // STAGE 1: Esplanada dos Ministérios & Catedral Metropolitana (Golden Morning)
+// ============================================================================
 function buildStage1Esplanada() {
   const H = 680;
-  const G = 560; // main ground Y
+  const G = 560;
 
   return {
     name: 'Esplanada & Catedral',
     subtitle: 'Golden Morning in Plano Piloto',
     theme: 'morning',
+    parTime: 55,
     width: 3180,
     height: H,
     spawn: { x: 110, y: G - 60 },
     hints: [
-      { x: 140, y: G - 135, text: 'Move: Arrows / WASD · Jump: Space' },
-      { x: 520, y: G - 150, text: 'Switch Partner anytime: Tab or E' },
+      { x: 155, y: G - 135, text: 'Watch out for Quero-Quero! Jump on top to bounce!' },
       { x: 1090, y: G - 155, text: 'Ride the Espelho d’Água Fountain!' },
-      { x: 1710, y: G - 160, text: 'Push the Athos Bulcão block onto the switch!' },
-      { x: 2430, y: G - 165, text: 'Bounce on your partner or use the canopy!' },
+      { x: 1730, y: G - 160, text: 'Push the Athos Bulcão block onto the switch!' },
     ],
     decorations: [
       { type: 'ipe', x: 180, y: G, scale: 1.05 },
@@ -109,20 +146,14 @@ function buildStage1Esplanada() {
       { type: 'buriti', x: 3115, y: G, scale: 0.92 },
     ],
     solids: [
-      // Opening Cerrado park promenade
       { x: 0, y: G, w: 620, h: 140, style: 'grass' },
-      // Graceful Niemeyer ramp up to Piloti terrace
       { x: 620, y: G - 55, w: 130, h: 55, slope: 'up' },
       { x: 750, y: G - 55, w: 260, h: 195, style: 'concrete' },
-      // Mirror pool bed below fountain
       { x: 1010, y: G + 32, w: 300, h: 110, style: 'concrete' },
-      // Landing plaza after fountain
       { x: 1310, y: G - 45, w: 110, h: 185, style: 'azulejo', seed: 4 },
       { x: 1420, y: G, w: 690, h: 140, style: 'concrete' },
-      // High stepped Athos Bulcão terrace behind gate
       { x: 2110, y: G - 40, w: 130, h: 180, style: 'azulejo', seed: 7 },
       { x: 2240, y: G, w: 340, h: 140, style: 'grass' },
-      // Elevated plaza leading down to Catedral Metropolitana
       { x: 2580, y: G - 105, w: 140, h: 245, style: 'concrete' },
       { x: 2720, y: G - 105, w: 110, h: 105, slope: 'down' },
       { x: 2720, y: G, w: 460, h: 140, style: 'concrete' },
@@ -155,29 +186,37 @@ function buildStage1Esplanada() {
     waters: [
       { x: 1010, y: G + 6, w: 300, h: 120 },
     ],
+    checkpoints: [
+      { x: 1445, y: G },
+    ],
+    capybaras: [],
+    threats: [
+      // Friendly intro Quero-Quero patrolling the Esplanada grass!
+      { type: 'quero', x1: 350, x2: 590, y: G - 36, speed: 86 },
+      // Second Quero-Quero guarding the grass near Catedral approach
+      { type: 'quero', x1: 2265, x2: 2450, y: G - 36, speed: 96 },
+    ],
     collectibles: [
-      // Opening trail
       { type: 'blossom', x: 310, y: G - 40 },
       { type: 'blossom', x: 495, y: G - 122 },
       { type: 'blossom', x: 685, y: G - 75 },
       { type: 'blossom', x: 870, y: G - 95 },
-      // Fountain arc
       { type: 'blossom', x: 1138, y: G - 170 },
-      { type: 'watermelon', x: 1242, y: G - 174 }, // Girl's watermelon snack!
-      // Seesaw & plaza
+      { type: 'watermelon', x: 1242, y: G - 174 },
       { type: 'blossom', x: 1545, y: G - 105 },
       { type: 'blossom', x: 1840, y: G - 45 },
       { type: 'blossom', x: 2175, y: G - 95 },
-      // Canopy bounce to Catedral
       { type: 'blossom', x: 2510, y: G - 165 },
-      { type: 'sushi', x: 2648, y: G - 150 }, // Boy's sushi snack!
+      { type: 'sushi', x: 2648, y: G - 150 },
       { type: 'blossom', x: 2790, y: G - 85 },
     ],
     goal: { x: 2945, y: G - 110, w: 92, h: 110, label: 'CATEDRAL' },
   };
 }
 
-// STAGE 2: Congresso Nacional & Eixo Monumental (Warm Afternoon)
+// ============================================================================
+// STAGE 2: Congresso Nacional & Praça dos Três Poderes (Warm Afternoon)
+// ============================================================================
 function buildStage2Congresso() {
   const H = 700;
   const G = 575;
@@ -186,12 +225,12 @@ function buildStage2Congresso() {
     name: 'Congresso Nacional',
     subtitle: 'Modernist Ramps & Duo Teamwork',
     theme: 'afternoon',
+    parTime: 65,
     width: 3440,
     height: H,
     spawn: { x: 100, y: G - 60 },
     hints: [
-      { x: 220, y: G - 140, text: 'Shift / X: Girl Tricycle Zoom · Boy Axolotl Glide!' },
-      { x: 1030, y: G - 160, text: 'Ride the Niemeyer Sky-Gondola together!' },
+      { x: 240, y: G - 140, text: 'Jump over Redemoinho dust devils or glide past!' },
       { x: 1940, y: G - 165, text: 'Stand BOTH kids on the 2x DUO switch!' },
     ],
     decorations: [
@@ -208,20 +247,15 @@ function buildStage2Congresso() {
       { type: 'ipe', x: 2905, y: G, scale: 1.0 },
     ],
     solids: [
-      // Start terrace + sweeping upward ramp
       { x: 0, y: G, w: 480, h: 140, style: 'concrete' },
       { x: 480, y: G - 75, w: 170, h: 75, slope: 'up' },
       { x: 650, y: G - 75, w: 310, h: 215, style: 'azulejo', seed: 9 },
-      // Gap with sky-gondola over mirror pool
       { x: 960, y: G + 38, w: 620, h: 100, style: 'concrete' },
-      // Central Piloti island
       { x: 1580, y: G, w: 600, h: 140, style: 'concrete' },
-      // Modernist double terrace behind Duo Gate
       { x: 2180, y: G, w: 320, h: 140, style: 'grass' },
       { x: 2500, y: G - 65, w: 120, h: 65, slope: 'up' },
       { x: 2620, y: G - 65, w: 140, h: 205, style: 'azulejo', seed: 11 },
       { x: 2760, y: G - 65, w: 110, h: 65, slope: 'down' },
-      // Congresso Nacional grand plaza
       { x: 2760, y: G, w: 680, h: 140, style: 'concrete' },
     ],
     oneways: [
@@ -241,7 +275,6 @@ function buildStage2Congresso() {
       { x: 2215, y: G - 54, w: 44, h: 44 },
     ],
     buttons: [
-      // Requires BOTH kids standing together (weight >= 2)!
       { x: 1945, y: G, w: 86, requiredWeight: 2, targetGate: 'g2' },
     ],
     gates: [
@@ -256,6 +289,15 @@ function buildStage2Congresso() {
     buoys: [],
     waters: [
       { x: 960, y: G + 10, w: 620, h: 125 },
+    ],
+    checkpoints: [
+      { x: 1625, y: G },
+    ],
+    capybaras: [],
+    threats: [
+      { type: 'whirlwind', x1: 685, x2: 925, y: G - 75 - 54, speed: 82 },
+      { type: 'quero', x1: 2245, x2: 2470, y: G - 36, speed: 98 },
+      { type: 'whirlwind', x1: 2870, x2: 3100, y: G - 54, speed: 92 },
     ],
     collectibles: [
       { type: 'blossom', x: 350, y: G - 42 },
@@ -274,8 +316,229 @@ function buildStage2Congresso() {
   };
 }
 
-// STAGE 3: Ponte JK & Lago Paranoá (Brasília Sunset Finale)
-function buildStage3PonteJK() {
+// ============================================================================
+// STAGE 3 (NEW!): Parque da Cidade Sarah Kubitschek & Torre de TV (Sunny Midday)
+// ============================================================================
+function buildStage3ParqueCidade() {
+  const H = 700;
+  const G = 575;
+
+  return {
+    name: 'Parque da Cidade & Torre de TV',
+    subtitle: 'Ipê Roxo, Foguetinho & Capybaras',
+    theme: 'midday',
+    parTime: 68,
+    width: 3560,
+    height: H,
+    spawn: { x: 95, y: G - 60 },
+    hints: [
+      { x: 385, y: G - 140, text: 'Bounce off the sleepy Capybara to reach high blossoms!' },
+      { x: 1385, y: G - 165, text: 'Dodge the spiky Cerrado Pequi pods!' },
+    ],
+    decorations: [
+      { type: 'ipe', x: 160, y: G, scale: 1.06 },
+      { type: 'sign', x: 260, y: G, topText: 'PARQUE DA CIDADE', subText: 'FOGUETINHO →' },
+      { type: 'landmark', kind: 'foguetinho', x: 560, y: G, scale: 1.05 },
+      { type: 'buriti', x: 760, y: G, scale: 0.96 },
+      { type: 'ipe', x: 1190, y: G - 55, scale: 0.95 },
+      { type: 'mural', x: 1750, y: G - 118, w: 165, h: 118, seed: 10 },
+      { type: 'ipe', x: 2040, y: G, scale: 1.1 },
+      { type: 'sign', x: 2820, y: G, topText: 'EIXO MONUMENTAL', subText: 'TORRE DE TV →' },
+      { type: 'buriti', x: 2980, y: G, scale: 0.95 },
+      { type: 'landmark', kind: 'torre', x: 3295, y: G, scale: 1.05 },
+      { type: 'ipe', x: 3440, y: G, scale: 0.98 },
+    ],
+    solids: [
+      // Parque da Cidade bike path & Foguetinho playground lawn
+      { x: 0, y: G, w: 860, h: 140, style: 'grass' },
+      // Elevated park pavilion terrace
+      { x: 980, y: G - 55, w: 340, h: 195, style: 'azulejo', seed: 6 },
+      // Pond bed under Parque da Cidade lagoon
+      { x: 1320, y: G + 32, w: 340, h: 110, style: 'concrete' },
+      // Central athletic lawn & crate puzzle
+      { x: 1660, y: G, w: 690, h: 140, style: 'grass' },
+      // Stepped modernist concrete bleachers toward Fonte Luminosa
+      { x: 2350, y: G - 60, w: 130, h: 200, style: 'concrete' },
+      { x: 2620, y: G - 95, w: 150, h: 235, style: 'azulejo', seed: 14 },
+      { x: 2770, y: G - 95, w: 115, h: 95, slope: 'down' },
+      // Torre de TV plaza
+      { x: 2770, y: G, w: 790, h: 140, style: 'concrete' },
+    ],
+    oneways: [
+      { x: 420, y: G - 138, w: 145, pillarH: 138, accent: '#9c4cc2' },
+      { x: 1415, y: G - 95, w: 130, pillarH: 120, accent: '#f2bd24' },
+      { x: 2475, y: G - 125, w: 120, pillarH: 125, accent: '#2573b8' },
+    ],
+    movingPlatforms: [
+      { x1: 865, y1: G - 12, x2: 935, y2: G - 58, w: 105, h: 20, speed: 1.5, phase: 0 },
+    ],
+    seesaws: [
+      { cx: 1845, cy: G - 34, length: 185, maxAngle: 0.3 },
+    ],
+    crates: [
+      { x: 2010, y: G - 56, w: 44, h: 44 },
+    ],
+    buttons: [
+      { x: 2155, y: G, w: 60, requiredWeight: 1, targetGate: 'g3p' },
+    ],
+    gates: [
+      { id: 'g3p', x: 2290, y: G - 135, w: 22, h: 135, stayOpen: true },
+    ],
+    fountains: [
+      // Fonte Luminosa mini water jet over the lagoon!
+      { x: 1565, y: G + 18, w: 54, height: 185, power: 680 },
+    ],
+    trampolines: [
+      { x: 2940, y: G - 20, w: 72, power: 790 },
+    ],
+    buoys: [],
+    waters: [
+      { x: 1320, y: G + 6, w: 340, h: 125 },
+      { x: 2480, y: G + 12, w: 140, h: 120 },
+    ],
+    checkpoints: [
+      { x: 1705, y: G },
+    ],
+    capybaras: [
+      // Chill friendly capybara lounging right beside the Foguetinho!
+      { x: 360, y: G - 32, power: 760 },
+      // Second capybara resting near Torre de TV lawn
+      { x: 2210, y: G - 32, power: 720 },
+    ],
+    threats: [
+      { type: 'quero', x1: 590, x2: 830, y: G - 36, speed: 98 },
+      { type: 'pequi', axis: 'y', x: 1360, y1: G - 155, y2: G - 25, speed: 2.3, phase: 0 },
+      { type: 'quero', x1: 1015, x2: 1285, y: G - 55 - 36, speed: 94 },
+      { type: 'whirlwind', x1: 2990, x2: 3200, y: G - 54, speed: 102 },
+    ],
+    collectibles: [
+      { type: 'blossom', x: 300, y: G - 42, pink: true },
+      { type: 'watermelon', x: 492, y: G - 176 },
+      { type: 'blossom', x: 710, y: G - 48, pink: true },
+      { type: 'blossom', x: 1135, y: G - 102, pink: true },
+      { type: 'blossom', x: 1480, y: G - 135, pink: true },
+      { type: 'blossom', x: 1845, y: G - 105, pink: true },
+      { type: 'blossom', x: 2415, y: G - 105, pink: true },
+      { type: 'sushi', x: 2535, y: G - 168 },
+      { type: 'blossom', x: 2695, y: G - 142, pink: true },
+      { type: 'blossom', x: 2976, y: G - 165, pink: true },
+      { type: 'blossom', x: 3130, y: G - 52, pink: true },
+    ],
+    goal: { x: 3325, y: G - 110, w: 96, h: 110, label: 'TORRE DE TV' },
+  };
+}
+
+// ============================================================================
+// STAGE 4 (NEW!): Superquadra 308 Sul & Igrejinha (Golden Hour)
+// ============================================================================
+function buildStage4SQS308() {
+  const H = 700;
+  const G = 575;
+
+  return {
+    name: 'SQS 308 & Igrejinha',
+    subtitle: 'Pilotis, Cobogó & Athos Bulcão Tiles',
+    theme: 'golden',
+    parTime: 72,
+    width: 3640,
+    height: H,
+    spawn: { x: 95, y: G - 60 },
+    hints: [
+      { x: 230, y: G - 140, text: 'Explore the Pilotis balconies of Superquadra 308 Sul!' },
+      { x: 2315, y: G - 160, text: 'Team up on the 2x DUO switch to reach Igrejinha!' },
+    ],
+    decorations: [
+      { type: 'ipe', x: 155, y: G, scale: 1.05 },
+      { type: 'sign', x: 245, y: G, topText: 'SQS 308 SUL', subText: 'PILOTIS →' },
+      { type: 'landmark', kind: 'superquadra', x: 525, y: G, scale: 0.96 },
+      { type: 'mural', x: 980, y: G - 125, w: 160, h: 125, seed: 4 },
+      { type: 'buriti', x: 1580, y: G, scale: 0.95 },
+      { type: 'landmark', kind: 'superquadra', x: 1925, y: G, scale: 0.96 },
+      { type: 'ipe', x: 2210, y: G, scale: 1.02 },
+      { type: 'sign', x: 3045, y: G, topText: 'EQS 307 / 308', subText: 'IGREJINHA →' },
+      { type: 'landmark', kind: 'igrejinha', x: 3340, y: G, scale: 1.15 },
+      { type: 'ipe', x: 3530, y: G, scale: 1.0 },
+    ],
+    solids: [
+      // SQS 308 garden & pilotis courtyard
+      { x: 0, y: G, w: 720, h: 140, style: 'grass' },
+      // Elevated azulejo terrace
+      { x: 840, y: G - 55, w: 380, h: 195, style: 'azulejo', seed: 13 },
+      // Courtyard gap with moving sky-lift
+      { x: 1220, y: G + 32, w: 320, h: 110, style: 'concrete' },
+      // Second Superquadra pilotis esplanade
+      { x: 1540, y: G, w: 1020, h: 140, style: 'concrete' },
+      // High stepped cobogó terrace after Duo Gate
+      { x: 2560, y: G - 75, w: 155, h: 215, style: 'azulejo', seed: 7 },
+      { x: 2825, y: G - 45, w: 145, h: 185, style: 'concrete' },
+      // Igrejinha Nossa Senhora de Fátima square
+      { x: 2970, y: G, w: 670, h: 140, style: 'concrete' },
+    ],
+    oneways: [
+      { x: 380, y: G - 92, w: 145, pillarH: 92, accent: '#2573b8' },
+      { x: 560, y: G - 155, w: 140, pillarH: 155, accent: '#f2bd24' },
+      { x: 1750, y: G - 102, w: 150, pillarH: 102, accent: '#38989c' },
+      { x: 1960, y: G - 165, w: 150, pillarH: 165, accent: '#d9694a' },
+      { x: 2710, y: G - 135, w: 120, pillarH: 135, accent: '#2573b8' },
+    ],
+    movingPlatforms: [
+      { x1: 1245, y1: G - 60, x2: 1405, y2: G - 15, w: 115, h: 20, speed: 1.55, phase: 0.4 },
+    ],
+    seesaws: [
+      { cx: 1030, cy: G - 89, length: 185, maxAngle: 0.28 },
+    ],
+    crates: [
+      { x: 1680, y: G - 54, w: 44, h: 44 },
+    ],
+    buttons: [
+      { x: 2285, y: G, w: 86, requiredWeight: 2, targetGate: 'g4' },
+    ],
+    gates: [
+      { id: 'g4', x: 2445, y: G - 140, w: 24, h: 140, stayOpen: true },
+    ],
+    fountains: [
+      { x: 752, y: G + 15, w: 54, height: 170, power: 660 },
+    ],
+    trampolines: [
+      { x: 2480, y: G - 20, w: 68, power: 790 },
+    ],
+    buoys: [],
+    waters: [
+      { x: 720, y: G + 10, w: 120, h: 125 },
+      { x: 1220, y: G + 10, w: 320, h: 125 },
+      { x: 2685, y: G + 12, w: 120, h: 120 },
+    ],
+    checkpoints: [
+      { x: 1605, y: G },
+    ],
+    capybaras: [],
+    threats: [
+      { type: 'quero', x1: 360, x2: 675, y: G - 36, speed: 104 },
+      { type: 'pequi', axis: 'y', x: 1360, y1: G - 175, y2: G - 35, speed: 2.5, phase: 1.1 },
+      { type: 'whirlwind', x1: 1790, x2: 2150, y: G - 54, speed: 102 },
+      { type: 'pequi', axis: 'x', x1: 2995, x2: 3220, y: G - 36, speed: 2.2, phase: 0.2 },
+    ],
+    collectibles: [
+      { type: 'blossom', x: 452, y: G - 130 },
+      { type: 'watermelon', x: 630, y: G - 196 },
+      { type: 'blossom', x: 780, y: G - 155 },
+      { type: 'blossom', x: 1030, y: G - 160 },
+      { type: 'blossom', x: 1365, y: G - 115 },
+      { type: 'blossom', x: 1825, y: G - 142 },
+      { type: 'sushi', x: 2035, y: G - 206 },
+      { type: 'blossom', x: 2328, y: G - 60 },
+      { type: 'blossom', x: 2600, y: G - 120 },
+      { type: 'blossom', x: 2875, y: G - 90 },
+      { type: 'blossom', x: 3120, y: G - 62 },
+    ],
+    goal: { x: 3360, y: G - 110, w: 96, h: 110, label: 'IGREJINHA' },
+  };
+}
+
+// ============================================================================
+// STAGE 5: Ponte JK & Lago Paranoá (Brasília Sunset Finale)
+// ============================================================================
+function buildStage5PonteJK() {
   const H = 700;
   const G = 575;
 
@@ -283,13 +546,13 @@ function buildStage3PonteJK() {
     name: 'Ponte JK & Lago Paranoá',
     subtitle: 'Pink Ipê Sunset to Palácio da Alvorada',
     theme: 'sunset',
+    parTime: 75,
     width: 3580,
     height: H,
     spawn: { x: 95, y: G - 60 },
     hints: [
       { x: 240, y: G - 140, text: 'Hop across the buoyant Lago Paranoá rafts!' },
-      { x: 1470, y: G - 155, text: 'Ride the sunset fountains under Ponte JK!' },
-      { x: 2640, y: G - 165, text: 'Almost at Palácio da Alvorada!' },
+      { x: 2640, y: G - 165, text: 'Final stretch to Palácio da Alvorada!' },
     ],
     decorations: [
       { type: 'ipe', x: 150, y: G, scale: 1.08, pink: true },
@@ -305,13 +568,9 @@ function buildStage3PonteJK() {
       { type: 'ipe', x: 3525, y: G, scale: 0.98, pink: true },
     ],
     solids: [
-      // Orla do Lago Paranoá boardwalk
       { x: 0, y: G, w: 480, h: 140, style: 'grass' },
-      // Bridge pier island 1
       { x: 1050, y: G - 45, w: 280, h: 185, style: 'bridge' },
-      // Bridge pier island 2 (central Ponte JK deck)
       { x: 1940, y: G, w: 540, h: 140, style: 'bridge' },
-      // Final Orla promenade to Palácio da Alvorada
       { x: 2880, y: G, w: 700, h: 140, style: 'concrete' },
     ],
     oneways: [
@@ -330,10 +589,10 @@ function buildStage3PonteJK() {
       { x: 2240, y: G - 54, w: 44, h: 44 },
     ],
     buttons: [
-      { x: 2335, y: G, w: 76, requiredWeight: 2, targetGate: 'g3' },
+      { x: 2335, y: G, w: 76, requiredWeight: 2, targetGate: 'g5' },
     ],
     gates: [
-      { id: 'g3', x: 2445, y: G - 135, w: 22, h: 135, stayOpen: true },
+      { id: 'g5', x: 2445, y: G - 135, w: 22, h: 135, stayOpen: true },
     ],
     fountains: [
       { x: 1450, y: G + 18, w: 56, height: 195, power: 690 },
@@ -342,7 +601,6 @@ function buildStage3PonteJK() {
       { x: 1245, y: G - 65, w: 70, power: 780 },
     ],
     buoys: [
-      // Buoyant floating rafts across Lago Paranoá!
       { x: 545, y: G - 2, w: 115, h: 20, phase: 0 },
       { x: 720, y: G - 16, w: 115, h: 20, phase: 1.3 },
       { x: 895, y: G - 28, w: 115, h: 20, phase: 2.6 },
@@ -351,6 +609,19 @@ function buildStage3PonteJK() {
       { x: 480, y: G + 8, w: 570, h: 130 },
       { x: 1330, y: G + 8, w: 610, h: 130 },
       { x: 2480, y: G + 8, w: 400, h: 130 },
+    ],
+    checkpoints: [
+      { x: 1975, y: G },
+    ],
+    capybaras: [
+      // Sunset Capybara relaxing along the Orla do Lago Paranoá!
+      { x: 375, y: G - 32, power: 730 },
+    ],
+    threats: [
+      { type: 'pequi', axis: 'y', x: 678, y1: G - 145, y2: G - 20, speed: 2.3, phase: 0.6 },
+      { type: 'quero', x1: 1068, x2: 1235, y: G - 45 - 36, speed: 102 },
+      { type: 'pequi', axis: 'y', x: 1695, y1: G - 175, y2: G - 45, speed: 2.4, phase: 1.9 },
+      { type: 'whirlwind', x1: 2940, x2: 3205, y: G - 54, speed: 106 },
     ],
     collectibles: [
       { type: 'blossom', x: 310, y: G - 44, pink: true },

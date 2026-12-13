@@ -33,8 +33,8 @@
 
         <div class="hud-pill hud-stage-pill">
           <div class="stage-header-row">
-            <span id="hud-stage-name">1. Esplanada &amp; Catedral</span>
-            <span id="hud-stage-sub">Golden Morning</span>
+            <span id="hud-stage-name">1/5 · Esplanada &amp; Catedral</span>
+            <span id="hud-stage-sub">Par 55s</span>
           </div>
           <div class="progress-track">
             <div id="hud-progress-fill"></div>
@@ -42,9 +42,12 @@
         </div>
 
         <div class="hud-right">
-          <div class="hud-pill">
-            <span class="counter-chip" title="Ipê Blossoms">🌼 <span id="hud-blossoms">0 / 10</span></span>
-            <span class="counter-chip" title="Picnic Snacks (Watermelon & Sushi)">🍉 <span id="hud-snacks">0 / 2</span></span>
+          <div class="hud-pill hud-stats-pill">
+            <span id="hud-hearts" class="hearts-row" title="Duo Hearts"><span class="heart-full">❤</span><span class="heart-full">❤</span><span class="heart-full">❤</span></span>
+            <span class="counter-chip" title="Stage Time">⏱ <span id="hud-timer">00:00.0</span></span>
+            <span class="counter-chip score-chip" title="Total Score">🏆 <span id="hud-score">0</span></span>
+            <span class="counter-chip hide-xs" title="Ipê Blossoms">🌼 <span id="hud-blossoms">0/10</span></span>
+            <span class="counter-chip hide-xs" title="Picnic Snacks">🍉 <span id="hud-snacks">0/2</span></span>
           </div>
           <button id="btn-mute" class="icon-btn" title="Mute Sound">🔊</button>
           <button id="btn-restart" class="icon-btn" title="Restart Stage (R)">↺</button>
@@ -85,7 +88,9 @@
         <div class="stage-picker" role="group" aria-label="Choose Brasília stage">
           <button class="stage-pill active" data-stage="0">1. Esplanada &amp; Catedral</button>
           <button class="stage-pill" data-stage="1">2. Congresso Nacional</button>
-          <button class="stage-pill" data-stage="2">3. Ponte JK &amp; Lago Paranoá</button>
+          <button class="stage-pill" data-stage="2">3. Parque da Cidade</button>
+          <button class="stage-pill" data-stage="3">4. SQS 308 &amp; Igrejinha</button>
+          <button class="stage-pill" data-stage="4">5. Ponte JK &amp; Alvorada</button>
         </div>
 
         <div class="char-grid">
@@ -141,6 +146,7 @@
           <img src="./assets/boy_avatar.png" alt="The Little Boy smiling" />
         </div>
         <h2 id="clear-title" class="game-title">Stage Cleared!</h2>
+        <div id="clear-stars" class="clear-stars"></div>
         <p id="clear-desc" class="game-tagline">Both friends made it together!</p>
         <div id="clear-stats"></div>
         <div class="clear-actions">

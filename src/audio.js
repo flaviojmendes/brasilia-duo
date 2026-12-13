@@ -135,4 +135,26 @@ export class SoundEngine {
       this._tone(f * 0.5, 'sine', 0.34, 0.06, null, i * 0.085);
     });
   }
+
+  playHit() {
+    this._tone(210, 'sawtooth', 0.16, 0.1, 92);
+    this._noise(0.11, 0.08, 650);
+  }
+
+  playStomp() {
+    this._tone(340, 'triangle', 0.12, 0.13, 620);
+    this._tone(580, 'sine', 0.14, 0.09, 880, 0.04);
+  }
+
+  playCheckpoint() {
+    const notes = [440, 554.37, 659.25, 880];
+    notes.forEach((f, i) => {
+      this._tone(f, 'sine', 0.22, 0.1, null, i * 0.06);
+    });
+  }
+
+  playRespawn() {
+    this._tone(280, 'sine', 0.18, 0.09, 170);
+    this._tone(360, 'triangle', 0.18, 0.09, 520, 0.16);
+  }
 }

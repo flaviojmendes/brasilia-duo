@@ -1,10 +1,11 @@
-// Main game loop, camera, particle effects, input handling, and HUD wiring
+// Main game loop, camera, screen shake, floating score popups, hearts, timer, and HUD wiring
 
 import {
   createCharacter,
   updateWorldObstacles,
   stepCharacterPhysics,
   computeCompanionInput,
+  checkLeaderThreats,
   setExpression,
   aabb,
   clamp,
@@ -12,19 +13,62 @@ import {
 } from './physics.js';
 import { drawCharacter } from './characters.js';
 import { drawBrasiliaBackground, drawLevelWorld } from './brasilia.js';
-import { createLevel, getLevelCount } from './levels.js';
+import { createLevel, getLevelCount, STAGE_META } from './levels.js';
 import { SoundEngine } from './audio.js';
+
+const STORAGE_KEY = 'brasilia_duo_records_v1';
+
+function formatTime(sec) {
+  const s = Math.max(0, sec);
+  const mins = Math.floor(s / 60);
+  const rem = s % 60;
+  const whole = Math.floor(rem);
+  const tenths = Math.floor((rem - whole) * 10);
+  return `${String(mins).padStart(2, '0')}:${String(whole).padStart(2, '0')}.${tenths}`;
+}
+
+function loadRecords() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function saveRecord(stageIdx, score, timeSec, stars) {
+  const recs = loadRecords();
+  const prev = recs[stageIdx];
+  const next = {
+    bestScore: Math.max(score, prev?.bestScore || 0),
+    bestTime: prev?.bestTime ? Math.min(timeSec, prev.bestTime) : timeSec,
+    stars: Math.max(stars, prev?.stars || 0),
+  };
+  recs[stageIdx] = next;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(recs));
+  } catch {
+    // Ignore storage quota / private mode errors
+  }
+  return { isNewBest: !prev || score > prev.bestScore, record: next };
+}
 
 class ParticleSystem {
   constructor() {
     this.items = [];
     this.petals = [];
+    this.popups = [];
   }
 
   reset(level) {
     this.items = [];
     this.petals = [];
-    const pink = level.theme === 'sunset';
+    this.popups = [];
+    const palette =
+      level.theme === 'sunset'
+        ? ['#ff85be', '#f2579c']
+        : level.theme === 'midday'
+          ? ['#c47ae8', '#9c4cc2']
+          : ['#ffd426', '#ffe875'];
     for (let i = 0; i < 28; i++) {
       this.petals.push({
         x: Math.random() * 1400,
@@ -34,11 +78,21 @@ class ParticleSystem {
         size: 3.5 + Math.random() * 3.5,
         rot: Math.random() * Math.PI * 2,
         rotVel: (Math.random() - 0.5) * 3,
-        color: pink
-          ? (Math.random() < 0.5 ? '#ff85be' : '#f2579c')
-          : (Math.random() < 0.5 ? '#ffd426' : '#ffe875'),
+        color: palette[i % palette.length],
       });
     }
+  }
+
+  spawnPopup(x, y, text, color = '#fff7d6') {
+    this.popups.push({
+      x,
+      y,
+      text,
+      color,
+      vy: -58,
+      life: 1.05,
+      maxLife: 1.05,
+    });
   }
 
   spawnDust(x, y, count = 5) {
@@ -122,7 +176,6 @@ class ParticleSystem {
   }
 
   update(dt, viewW, viewH) {
-    // Ambient drifting Ipê petals in screen space
     for (const p of this.petals) {
       p.x += (p.vx + Math.sin(p.rot) * 12) * dt;
       p.y += p.vy * dt;
@@ -134,7 +187,6 @@ class ParticleSystem {
       }
     }
 
-    // World particles
     for (let i = this.items.length - 1; i >= 0; i--) {
       const it = this.items[i];
       it.life -= dt;
@@ -146,6 +198,17 @@ class ParticleSystem {
       else if (it.kind === 'spark') it.vy += 180 * dt;
       it.x += it.vx * dt;
       it.y += it.vy * dt;
+    }
+
+    for (let i = this.popups.length - 1; i >= 0; i--) {
+      const pop = this.popups[i];
+      pop.life -= dt;
+      if (pop.life <= 0) {
+        this.popups.splice(i, 1);
+        continue;
+      }
+      pop.y += pop.vy * dt;
+      pop.vy *= Math.pow(0.25, dt);
     }
   }
 
@@ -184,6 +247,21 @@ class ParticleSystem {
       }
       ctx.restore();
     }
+
+    // Crisp floating world score popups
+    for (const pop of this.popups) {
+      const alpha = clamp(pop.life / (pop.maxLife * 0.55), 0, 1);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = '900 14px "Nunito", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = 'rgba(59, 39, 30, 0.85)';
+      ctx.strokeText(pop.text, pop.x, pop.y);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.restore();
+    }
   }
 
   drawScreenPetals(ctx) {
@@ -208,19 +286,30 @@ class BrasiliaDuoGame {
     this.audio = new SoundEngine();
     this.particles = new ParticleSystem();
 
-    this.state = 'select'; // 'select' | 'playing' | 'stage_clear' | 'victory'
+    this.state = 'select'; // 'select' | 'playing' | 'stage_clear'
     this.stageIndex = 0;
-    this.activeId = 'girl'; // 'girl' | 'boy'
+    this.activeId = 'girl';
     this.level = createLevel(0);
     this.chars = {};
     this.trail = [];
     this.trailTimer = 0;
+
+    // Health, Checkpoints, Timer & Score!
+    this.maxHearts = 3;
+    this.hearts = 3;
+    this.respawnPos = { x: 110, y: 500 };
+    this.stageElapsed = 0;
+    this.stageCollectionScore = 0;
+    this.stageStomps = 0;
+    this.totalRunScore = 0;
     this.blossomCombo = 0;
+    this.comboTimer = 0;
     this.totalBlossoms = 0;
     this.collectedBlossoms = 0;
     this.collectedSnacks = 0;
     this.totalSnacks = 0;
-    this.swapFlash = 0;
+    this.shakeTimer = 0;
+    this.shakeIntensity = 0;
 
     // Camera & responsive virtual viewport
     this.camX = 0;
@@ -245,7 +334,7 @@ class BrasiliaDuoGame {
     this._resize();
     window.addEventListener('resize', () => this._resize());
 
-    // Load preview world in background behind Character Selection screen
+    this._refreshStagePills();
     this.loadStage(0, 'girl', false);
     requestAnimationFrame((t) => this._loop(t));
   }
@@ -256,8 +345,6 @@ class BrasiliaDuoGame {
     const cssW = Math.max(320, rect.width);
     const cssH = Math.max(300, rect.height);
 
-    // Responsive uniform zoom so phones (portrait or landscape) see plenty of the level
-    // without tiny sprites or stretched aspect ratios!
     let scale = 1;
     if (cssW < 820 || cssH < 560) {
       const scaleForWidth = cssW / 760;
@@ -281,6 +368,9 @@ class BrasiliaDuoGame {
     this.elTouchAbility = document.getElementById('touch-ability');
     this.elStageName = document.getElementById('hud-stage-name');
     this.elStageSub = document.getElementById('hud-stage-sub');
+    this.elTimer = document.getElementById('hud-timer');
+    this.elScore = document.getElementById('hud-score');
+    this.elHearts = document.getElementById('hud-hearts');
     this.elBlossomCount = document.getElementById('hud-blossoms');
     this.elSnackCount = document.getElementById('hud-snacks');
     this.elProgressBar = document.getElementById('hud-progress-fill');
@@ -291,20 +381,21 @@ class BrasiliaDuoGame {
     this.elMuteBtn = document.getElementById('btn-mute');
     this.elClearTitle = document.getElementById('clear-title');
     this.elClearDesc = document.getElementById('clear-desc');
+    this.elClearStars = document.getElementById('clear-stars');
     this.elClearStats = document.getElementById('clear-stats');
     this.elNextStageBtn = document.getElementById('btn-next-stage');
 
-    // Character Selection cards
     document.getElementById('pick-girl').addEventListener('click', () => {
       this.audio.unlock();
+      this.totalRunScore = 0;
       this.startWithCharacter('girl');
     });
     document.getElementById('pick-boy').addEventListener('click', () => {
       this.audio.unlock();
+      this.totalRunScore = 0;
       this.startWithCharacter('boy');
     });
 
-    // Stage pills on selection screen
     document.querySelectorAll('.stage-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.stage-pill').forEach(b => b.classList.remove('active'));
@@ -314,7 +405,6 @@ class BrasiliaDuoGame {
       });
     });
 
-    // HUD buttons
     document.getElementById('btn-swap').addEventListener('click', () => {
       this.audio.unlock();
       this.swapCharacter();
@@ -325,6 +415,7 @@ class BrasiliaDuoGame {
     });
     document.getElementById('btn-menu').addEventListener('click', () => {
       this.state = 'select';
+      this._refreshStagePills();
       this.elSelect.classList.remove('hidden');
       this.elHud.classList.add('hidden');
       this.elClear.classList.add('hidden');
@@ -338,7 +429,6 @@ class BrasiliaDuoGame {
       this.elMuteBtn.title = muted ? 'Unmute Sound' : 'Mute Sound';
     });
 
-    // Clear / Next stage buttons
     this.elNextStageBtn.addEventListener('click', () => {
       this.audio.unlock();
       if (this.stageIndex + 1 < getLevelCount()) {
@@ -346,6 +436,7 @@ class BrasiliaDuoGame {
         this.loadStage(this.stageIndex, this.activeId, true);
       } else {
         this.stageIndex = 0;
+        this.totalRunScore = 0;
         this.loadStage(0, this.activeId, true);
       }
     });
@@ -354,7 +445,7 @@ class BrasiliaDuoGame {
       this.loadStage(this.stageIndex, this.activeId, true);
     });
 
-    // Mobile / Multi-Touch Arcade Controls (with smooth left-right thumb sliding!)
+    // Mobile / Multi-Touch Arcade Controls
     const activateTouchMode = () => {
       if (!this.isTouchDevice) {
         this.isTouchDevice = true;
@@ -366,7 +457,6 @@ class BrasiliaDuoGame {
       activateTouchMode();
     }
 
-    // Unified D-Pad container allows sliding left thumb smoothly between Left & Right!
     const dpad = document.getElementById('touch-dpad');
     const btnLeft = document.getElementById('touch-left');
     const btnRight = document.getElementById('touch-right');
@@ -449,6 +539,23 @@ class BrasiliaDuoGame {
     }
   }
 
+  _refreshStagePills() {
+    const recs = loadRecords();
+    document.querySelectorAll('.stage-pill').forEach((btn) => {
+      const idx = Number(btn.dataset.stage);
+      const meta = STAGE_META[idx];
+      const rec = recs[idx];
+      if (!meta) return;
+      if (rec && rec.bestScore > 0) {
+        const stars = '★'.repeat(rec.stars || 1);
+        btn.innerHTML = `${meta.shortName} <span class="pill-star">${stars}</span>`;
+      } else {
+        btn.textContent = meta.shortName;
+      }
+      btn.classList.toggle('active', idx === this.stageIndex);
+    });
+  }
+
   _clearTouchInputs() {
     this.touch.left = false;
     this.touch.right = false;
@@ -502,14 +609,21 @@ class BrasiliaDuoGame {
 
     const sx = this.level.spawn.x;
     const sy = this.level.spawn.y;
-    // Place active character slightly ahead and companion right beside them!
+    this.respawnPos = { x: sx, y: sy };
     this.chars = {
       girl: createCharacter('girl', activeId === 'girl' ? sx + 26 : sx - 28, sy),
       boy: createCharacter('boy', activeId === 'boy' ? sx + 26 : sx - 28, sy),
     };
     this.trail = [];
     this.trailTimer = 0;
+
+    this.hearts = this.maxHearts;
+    this.stageElapsed = 0;
+    this.stageCollectionScore = 0;
+    this.stageStomps = 0;
     this.blossomCombo = 0;
+    this.comboTimer = 0;
+    this.shakeTimer = 0;
 
     this.totalBlossoms = this.level.collectibles.filter(c => c.type === 'blossom').length;
     this.totalSnacks = this.level.collectibles.filter(c => c.type !== 'blossom').length;
@@ -540,7 +654,6 @@ class BrasiliaDuoGame {
     const partner = this.chars[this.activeId === 'girl' ? 'boy' : 'girl'];
     setExpression(leader, 'laugh', 0.65);
     setExpression(partner, 'curious', 0.55);
-    this.swapFlash = 0.4;
     this.particles.spawnSparkles(
       leader.x + leader.w * 0.5,
       leader.y + leader.h * 0.4,
@@ -551,12 +664,51 @@ class BrasiliaDuoGame {
     this._syncHud();
   }
 
+  _triggerShake(intensity = 6, duration = 0.22) {
+    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+    this.shakeTimer = Math.max(this.shakeTimer, duration);
+  }
+
+  _respawnAtCheckpoint() {
+    this.hearts = this.maxHearts;
+    this.stageCollectionScore = Math.max(0, this.stageCollectionScore - 150);
+    const rx = this.respawnPos.x;
+    const ry = this.respawnPos.y;
+    const leader = this.chars[this.activeId];
+    const follower = this.chars[this.activeId === 'girl' ? 'boy' : 'girl'];
+    leader.x = rx + 20;
+    leader.y = ry;
+    leader.vx = 0;
+    leader.vy = 0;
+    leader.invulnTimer = 2.0;
+    leader.catchupArc = null;
+    follower.x = Math.max(16, rx - 30);
+    follower.y = ry;
+    follower.vx = 0;
+    follower.vy = 0;
+    follower.catchupArc = null;
+    this.trail = [];
+    this.audio.playRespawn();
+    this.particles.spawnSparkles(rx + 20, ry + 20, '#ffe066', 18);
+    this.particles.spawnPopup(rx + 20, ry - 18, 'CHECKPOINT RESPAWN!', '#ffe066');
+    this._syncHud();
+  }
+
   _syncHud() {
     const isGirl = this.activeId === 'girl';
-    this.elStageName.textContent = `${this.stageIndex + 1}. ${this.level.name}`;
-    this.elStageSub.textContent = this.level.subtitle;
-    this.elBlossomCount.textContent = `${this.collectedBlossoms} / ${this.totalBlossoms}`;
-    this.elSnackCount.textContent = `${this.collectedSnacks} / ${this.totalSnacks}`;
+    this.elStageName.textContent = `${this.stageIndex + 1}/${getLevelCount()} · ${this.level.name}`;
+    this.elStageSub.textContent = `Par ${this.level.parTime}s`;
+    this.elBlossomCount.textContent = `${this.collectedBlossoms}/${this.totalBlossoms}`;
+    this.elSnackCount.textContent = `${this.collectedSnacks}/${this.totalSnacks}`;
+    this.elScore.textContent = `${(this.totalRunScore + this.stageCollectionScore).toLocaleString()}`;
+    this.elTimer.textContent = formatTime(this.stageElapsed);
+
+    // Hearts display
+    let heartHtml = '';
+    for (let i = 0; i < this.maxHearts; i++) {
+      heartHtml += i < this.hearts ? '<span class="heart-full">❤</span>' : '<span class="heart-empty">♡</span>';
+    }
+    this.elHearts.innerHTML = heartHtml;
 
     this.elActiveImg.src = isGirl ? './assets/girl_avatar.png' : './assets/boy_avatar.png';
     this.elPartnerImg.src = isGirl ? './assets/boy_avatar.png' : './assets/girl_avatar.png';
@@ -609,22 +761,29 @@ class BrasiliaDuoGame {
 
   _fixedStep(dt) {
     this.level.time += dt;
-    this.swapFlash = Math.max(0, this.swapFlash - dt);
+    if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
 
     const leader = this.chars[this.activeId];
     const follower = this.chars[this.activeId === 'girl' ? 'boy' : 'girl'];
     const allChars = [leader, follower];
 
-    // Obstacles update even on title screen so the Brasília scene feels alive!
     updateWorldObstacles(this.level, dt, allChars, this.particles, this.audio);
 
     if (this.state === 'playing') {
+      this.stageElapsed += dt;
+      this.elTimer.textContent = formatTime(this.stageElapsed);
+
+      if (this.comboTimer > 0) {
+        this.comboTimer -= dt;
+        if (this.comboTimer <= 0) this.blossomCombo = 0;
+      }
+
       const playerInput = this._readPlayerInput();
       const prevOnGround = leader.onGround;
 
       stepCharacterPhysics(leader, playerInput, this.level, dt, this.particles, this.audio, follower);
 
-      // Record breadcrumbs for the Always-Together companion AI
+      // Record breadcrumbs for Always-Together companion AI
       const leaderJumped = prevOnGround && !leader.onGround && leader.vy < -150;
       this.trailTimer -= dt;
       if (leaderJumped || this.trailTimer <= 0) {
@@ -644,29 +803,77 @@ class BrasiliaDuoGame {
       const aiInput = computeCompanionInput(follower, leader, this.trail, this.level, dt);
       stepCharacterPhysics(follower, aiInput, this.level, dt, this.particles, this.audio, leader);
 
-      // Subtle floating heart when they share a warm smile together while idle
+      // Checkpoints!
+      for (const cp of (this.level.checkpoints || [])) {
+        if (!cp.activated && Math.abs((leader.x + leader.w * 0.5) - cp.x) < 42 && Math.abs(leader.y - cp.y) < 110) {
+          cp.activated = true;
+          this.respawnPos = { x: cp.x - 10, y: cp.y - 60 };
+          if (this.hearts < this.maxHearts) this.hearts += 1;
+          this.stageCollectionScore += 100;
+          this.audio.playCheckpoint();
+          this.particles.spawnSparkles(cp.x, cp.y - 54, '#ffda38', 18);
+          this.particles.spawnPopup(cp.x, cp.y - 78, 'CHECKPOINT! +100', '#ffe36e');
+          this._syncHud();
+        }
+      }
+
+      // Threats (Quero-Quero, Redemoinho, Spiky Pequi)
+      const threatRes = checkLeaderThreats(leader, this.level);
+      if (threatRes) {
+        const tx = threatRes.threat.x + threatRes.threat.w * 0.5;
+        const ty = threatRes.threat.y;
+        if (threatRes.type === 'stomp') {
+          this.stageStomps += 1;
+          this.stageCollectionScore += 150;
+          this.audio.playStomp();
+          this._triggerShake(4, 0.14);
+          this.particles.spawnSparkles(tx, ty, '#ffffff', 12);
+          this.particles.spawnPopup(tx, ty - 14, 'BOUNCE +150!', '#a6ffcb');
+          this._syncHud();
+        } else if (threatRes.type === 'hit') {
+          this.hearts = Math.max(0, this.hearts - 1);
+          this.blossomCombo = 0;
+          this.audio.playHit();
+          this._triggerShake(8, 0.28);
+          this.particles.spawnDust(leader.x + leader.w * 0.5, leader.y + leader.h * 0.5, 10);
+          this.particles.spawnPopup(leader.x + leader.w * 0.5, leader.y - 16, 'OUCH!', '#ff857a');
+          this._syncHud();
+          if (this.hearts <= 0) {
+            this._respawnAtCheckpoint();
+          }
+        }
+      }
+
+      // Idle smile hearts
       if (follower.heartTimer > 4.15) {
         this.particles.spawnHearts((leader.x + follower.x) * 0.5 + 16, Math.min(leader.y, follower.y) - 8, 2);
       }
 
-      // Check collectibles (either character can pick them up!)
+      // Collectibles (Ipê Blossoms & Watermelon/Sushi Snacks)
       for (const col of this.level.collectibles) {
         if (col.collected) continue;
         for (const c of allChars) {
           const dx = (c.x + c.w * 0.5) - col.x;
           const dy = (c.y + c.h * 0.5) - col.y;
-          if (dx * dx + dy * dy < 32 * 32) {
+          if (dx * dx + dy * dy < 34 * 34) {
             col.collected = true;
             setExpression(c, 'laugh', 0.65);
             if (col.type === 'blossom') {
               this.collectedBlossoms += 1;
+              const streakBonus = Math.min(100, this.blossomCombo * 20);
+              const pts = 100 + streakBonus;
+              this.stageCollectionScore += pts;
               this.audio.playCollectBlossom(this.blossomCombo++);
+              this.comboTimer = 2.6;
               this.particles.spawnSparkles(col.x, col.y, col.pink ? '#ff8ec6' : '#ffe042', 12);
+              this.particles.spawnPopup(col.x, col.y - 14, `+${pts}`, '#ffe770');
             } else {
               this.collectedSnacks += 1;
+              this.stageCollectionScore += 350;
               this.audio.playCollectSnack();
               this.particles.spawnHearts(col.x, col.y, 4);
               this.particles.spawnSparkles(col.x, col.y, '#ff9f68', 14);
+              this.particles.spawnPopup(col.x, col.y - 18, 'SNACK +350!', '#ffb580');
             }
             this._syncHud();
             break;
@@ -674,17 +881,15 @@ class BrasiliaDuoGame {
         }
       }
 
-      // Check Stage Goal (both arrive or leader enters goal & companion hops right in!)
+      // Stage Goal
       const g = this.level.goal;
       if (aabb(leader.x, leader.y, leader.w, leader.h, g.x, g.y, g.w, g.h)) {
         this._completeStage();
       }
 
-      // Update stage progress bar
       const pct = clamp(((leader.x - this.level.spawn.x) / (g.x - this.level.spawn.x)) * 100, 0, 100);
       this.elProgressBar.style.width = `${pct.toFixed(1)}%`;
     } else {
-      // Gentle idle animation on title / clear screen
       for (const c of allChars) {
         c.idleTime += dt;
         c.blinkTimer -= dt;
@@ -695,7 +900,7 @@ class BrasiliaDuoGame {
       }
     }
 
-    // Smooth cinematic camera framing both kids with gentle lookahead
+    // Smooth camera framing both kids with lookahead
     const midX = lerp(leader.x, follower.x, 0.25) + leader.facing * 95;
     const midY = lerp(leader.y, follower.y, 0.25) - 35;
     const targetCamX = clamp(midX - this.viewW * 0.45, 0, Math.max(0, this.level.width - this.viewW));
@@ -719,16 +924,43 @@ class BrasiliaDuoGame {
     setExpression(this.chars.girl, 'laugh', 5);
     setExpression(this.chars.boy, 'laugh', 5);
 
+    // Score Breakdown: Time Taken Bonus + Collections & Stomps + Remaining Hearts!
+    const baseFinish = 500;
+    const timeBonus = Math.max(0, Math.round((this.level.parTime - this.stageElapsed) * 30));
+    const heartBonus = this.hearts * 150;
+    const stageTotal = this.stageCollectionScore + baseFinish + timeBonus + heartBonus;
+    this.totalRunScore += stageTotal;
+
+    // 1 to 3 Star rating based on collections + beating par time
+    const collectRatio =
+      (this.collectedBlossoms + this.collectedSnacks * 2) /
+      Math.max(1, this.totalBlossoms + this.totalSnacks * 2);
+    let stars = 1;
+    if (collectRatio >= 0.6 || this.stageElapsed <= this.level.parTime) stars = 2;
+    if (collectRatio >= 0.85 && this.stageElapsed <= this.level.parTime * 1.05) stars = 3;
+
+    const { isNewBest, record } = saveRecord(this.stageIndex, stageTotal, this.stageElapsed, stars);
+    this._refreshStagePills();
+
     const isLast = this.stageIndex + 1 >= getLevelCount();
     this.elClearTitle.textContent = isLast ? 'Brasília Adventure Complete!' : `${this.level.name} Cleared!`;
     this.elClearDesc.textContent = isLast
-      ? 'You explored Esplanada, Congresso Nacional, Ponte JK, and arrived together at Palácio da Alvorada for sunset snacks!'
-      : 'Both friends crossed the obstacles together! Ready for the next Brasília landmark?';
+      ? `You conquered all 5 Brasília landmarks! Total Adventure Score: ${this.totalRunScore.toLocaleString()} pts!`
+      : `Time: ${formatTime(this.stageElapsed)} (Par ${this.level.parTime}s)${isNewBest ? ' · 🏆 New Record!' : ''}`;
+
+    this.elClearStars.innerHTML =
+      `<span class="stars-lit">${'★'.repeat(stars)}</span><span class="stars-dim">${'★'.repeat(3 - stars)}</span>`;
+
     this.elClearStats.innerHTML = `
-      <div class="stat-chip">🌼 Ipê Blossoms: <strong>${this.collectedBlossoms} / ${this.totalBlossoms}</strong></div>
-      <div class="stat-chip">🍉🍣 Snacks Found: <strong>${this.collectedSnacks} / ${this.totalSnacks}</strong></div>
+      <div class="score-breakdown">
+        <div class="score-row"><span>🌼 Collections (${this.collectedBlossoms}/${this.totalBlossoms} blossoms, ${this.collectedSnacks}/${this.totalSnacks} snacks${this.stageStomps ? `, ${this.stageStomps} bounces` : ''})</span><strong>+${this.stageCollectionScore.toLocaleString()}</strong></div>
+        <div class="score-row"><span>⏱️ Time Bonus (${formatTime(this.stageElapsed)} vs ${this.level.parTime}s par)</span><strong>+${(baseFinish + timeBonus).toLocaleString()}</strong></div>
+        <div class="score-row"><span>❤️ Hearts Bonus (${this.hearts}/${this.maxHearts})</span><strong>+${heartBonus.toLocaleString()}</strong></div>
+        <div class="score-row score-total"><span>Stage Score <small>(Best: ${record.bestScore.toLocaleString()})</small></span><strong>${stageTotal.toLocaleString()} pts</strong></div>
+      </div>
     `;
-    this.elNextStageBtn.textContent = isLast ? 'Play Again from Stage 1' : 'Next Brasília Stage →';
+
+    this.elNextStageBtn.textContent = isLast ? 'Play Again from Stage 1' : `Next: ${STAGE_META[this.stageIndex + 1].shortName} →`;
     this.elTouch.classList.add('hidden');
     this._clearTouchInputs();
     this.elClear.classList.remove('hidden');
@@ -744,27 +976,31 @@ class BrasiliaDuoGame {
     // 1. Brasília Sky, Sun, Clouds & Parallax Landmarks
     drawBrasiliaBackground(ctx, w, h, this.camX, this.level, this.level.time);
 
-    // 2. World space camera transform
-    ctx.save();
-    ctx.translate(-Math.round(this.camX), -Math.round(this.camY));
+    // 2. World space camera transform + subtle impact shake
+    let sx = 0;
+    let sy = 0;
+    if (this.shakeTimer > 0) {
+      const mag = this.shakeIntensity * (this.shakeTimer / 0.25);
+      sx = (Math.random() - 0.5) * mag;
+      sy = (Math.random() - 0.5) * mag;
+    }
 
-    // World platforms, murals, Ipê trees, interactive obstacles, collectibles & goal
+    ctx.save();
+    ctx.translate(-Math.round(this.camX + sx), -Math.round(this.camY + sy));
+
     drawLevelWorld(ctx, this.level, this.level.time);
 
-    // Subtle floating signpost hints in world
     if (this.state === 'playing' && this.level.hints) {
       for (const hint of this.level.hints) {
         drawWorldHint(ctx, hint.x, hint.y, hint.text);
       }
     }
 
-    // Draw companion slightly behind, then active leader on top
     const follower = this.chars[this.activeId === 'girl' ? 'boy' : 'girl'];
     const leader = this.chars[this.activeId];
     drawCharacter(ctx, follower, false, this.level.time);
     drawCharacter(ctx, leader, true, this.level.time);
 
-    // World particles (dust, splashes, hearts, sparkles)
     this.particles.drawWorld(ctx);
 
     ctx.restore();
@@ -809,5 +1045,4 @@ function drawWorldHint(ctx, x, y, text) {
   ctx.restore();
 }
 
-// Expose instance for smooth debugging/inspection if needed
 window.brasiliaGame = new BrasiliaDuoGame();

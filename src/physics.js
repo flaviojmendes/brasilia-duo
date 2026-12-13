@@ -59,10 +59,11 @@ export function createCharacter(id, x, y) {
     // Trailing axolotl / dress sway physics
     sway: 0,
     swayVel: 0,
-    // Water / safe checkpoint
+    // Water / safe checkpoint & health feedback
     lastSafeX: x,
     lastSafeY: y,
     heartTimer: 0,
+    invulnTimer: 0,
   };
 }
 
@@ -248,6 +249,58 @@ export function updateWorldObstacles(level, dt, chars, particles, audio) {
   for (const f of level.fountains) {
     f.jetPhase = time * 4 + (f.phase || 0);
   }
+
+  // 7. Brasília Threats (Quero-Quero birds, Redemoinho dust devils, Spiky Pequi)
+  for (const th of level.threats) {
+    if (th.stunTimer > 0) {
+      th.stunTimer -= dt;
+      continue;
+    }
+    if (th.type === 'quero') {
+      // Check if leader is close horizontally & vertically for an alert squawk dash!
+      const leader = chars[0];
+      const dX = (leader.x + leader.w * 0.5) - (th.x + th.w * 0.5);
+      const dY = Math.abs(leader.y - th.y);
+      const alert = Math.abs(dX) < 175 && dY < 70;
+      th.alert = alert;
+      const spd = (th.speed || 95) * (alert ? 1.48 : 1.0);
+      th.x += th.dir * spd * dt;
+      if (th.x <= th.x1) {
+        th.x = th.x1;
+        th.dir = 1;
+      } else if (th.x + th.w >= th.x2) {
+        th.x = th.x2 - th.w;
+        th.dir = -1;
+      }
+      th.anim += dt * (alert ? 14 : 9);
+    } else if (th.type === 'whirlwind') {
+      const spd = th.speed || 85;
+      th.x += th.dir * spd * dt;
+      if (th.x <= th.x1) {
+        th.x = th.x1;
+        th.dir = 1;
+      } else if (th.x + th.w >= th.x2) {
+        th.x = th.x2 - th.w;
+        th.dir = -1;
+      }
+      th.anim += dt * 11;
+    } else if (th.type === 'pequi') {
+      // Rhythmic bobbing or rolling spiky Cerrado pequi
+      th.anim += dt * (th.speed || 2.4);
+      if (th.axis === 'y') {
+        const s = 0.5 - 0.5 * Math.cos(th.anim + (th.phase || 0));
+        th.y = lerp(th.y1, th.y2, s);
+      } else {
+        const s = 0.5 - 0.5 * Math.cos(th.anim + (th.phase || 0));
+        th.x = lerp(th.x1, th.x2, s);
+      }
+    }
+  }
+
+  // 8. Friendly Capybaras gentle breathing & bounce decay
+  for (const cap of level.capybaras) {
+    cap.bounceAnim = lerp(cap.bounceAnim || 0, 0, Math.min(1, dt * 10));
+  }
 }
 
 export function aabb(ax, ay, aw, ah, bx, by, bw, bh) {
@@ -262,6 +315,7 @@ export function stepCharacterPhysics(char, input, level, dt, particles, audio, p
   char.expressionTimer = Math.max(0, char.expressionTimer - dt);
   char.aiJumpCooldown = Math.max(0, char.aiJumpCooldown - dt);
   char.heartTimer = Math.max(0, char.heartTimer - dt);
+  char.invulnTimer = Math.max(0, char.invulnTimer - dt);
   if (char.expressionTimer <= 0) {
     char.expression = 'happy';
   }
@@ -654,6 +708,27 @@ export function stepCharacterPhysics(char, input, level, dt, particles, audio, p
     tr.bounceAnim = lerp(tr.bounceAnim || 0, 0, Math.min(1, dt * 10));
   }
 
+  // 9b. Friendly Chill Capybaras (gentle bouncy cushion + hearts!)
+  for (const cap of level.capybaras) {
+    if (
+      char.vy >= 0 &&
+      char.x + char.w > cap.x + 4 &&
+      char.x < cap.x + cap.w - 4 &&
+      prevBottom <= cap.y + 18 &&
+      char.y + char.h >= cap.y
+    ) {
+      char.y = cap.y - char.h;
+      char.vy = -(cap.power || 740);
+      char.onGround = false;
+      char.scaleX = 0.74;
+      char.scaleY = 1.3;
+      cap.bounceAnim = 1;
+      setExpression(char, 'laugh', 0.75);
+      audio.playBounce();
+      particles.spawnHearts(cap.x + cap.w * 0.5, cap.y - 6, 3);
+    }
+  }
+
   // Landing feedback & safe ground tracking
   if (char.onGround) {
     char.coyoteTimer = 0.13;
@@ -826,7 +901,9 @@ export function computeCompanionInput(follower, leader, trail, level, dt) {
       // 3. Wall / crate obstacle immediately ahead
       hasWallAhead(follower, Math.sign(dx), level) ||
       // 4. Gap / pit immediately ahead while moving
-      (Math.abs(dx) > 28 && hasGapAhead(follower, Math.sign(dx), level))
+      (Math.abs(dx) > 28 && hasGapAhead(follower, Math.sign(dx), level)) ||
+      // 5. Threat immediately ahead — leap gracefully over it!
+      hasThreatAhead(follower, Math.sign(dx), level)
     );
 
   if (wantsJump) {
@@ -895,4 +972,57 @@ function hasGapAhead(char, dir, level) {
     if (Math.abs(footX - ss.cx) <= ss.length * 0.5) return false;
   }
   return true;
+}
+
+function hasThreatAhead(char, dir, level) {
+  if (dir === 0 || !level.threats) return false;
+  const probeX = dir > 0 ? char.x + char.w : char.x - 56;
+  for (const th of level.threats) {
+    if (th.stunTimer > 0) continue;
+    if (aabb(probeX, char.y - 8, 56, char.h + 12, th.x, th.y, th.w, th.h)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Evaluate active leader interactions with threats (returns { type: 'stomp' | 'hit', threat } or null)
+export function checkLeaderThreats(leader, level) {
+  if (!level.threats || leader.catchupArc) return null;
+  for (const th of level.threats) {
+    if (th.stunTimer > 0) continue;
+    // Slightly forgiving inner hitbox so dodges feel crisp and fair
+    const pad = 5;
+    if (!aabb(
+      leader.x + 3, leader.y + 4, leader.w - 6, leader.h - 4,
+      th.x + pad, th.y + pad, th.w - pad * 2, th.h - pad * 2
+    )) {
+      continue;
+    }
+
+    // Quero-Quero birds can be stomped from above!
+    const stompWindow = th.type === 'quero' && leader.vy > 40 && (leader.y + leader.h) <= (th.y + th.h * 0.62);
+    if (stompWindow) {
+      th.stunTimer = 4.2;
+      leader.vy = -590;
+      leader.scaleX = 0.78;
+      leader.scaleY = 1.24;
+      setExpression(leader, 'laugh', 0.7);
+      return { type: 'stomp', threat: th };
+    }
+
+    // Otherwise, if not invulnerable, trigger a playful knockback hit!
+    if (leader.invulnTimer <= 0) {
+      leader.invulnTimer = 1.65;
+      const pushDir = (leader.x + leader.w * 0.5) < (th.x + th.w * 0.5) ? -1 : 1;
+      leader.vx = pushDir * 290;
+      leader.vy = -420;
+      leader.onGround = false;
+      leader.scaleX = 1.22;
+      leader.scaleY = 0.8;
+      setExpression(leader, 'surprised', 0.9);
+      return { type: 'hit', threat: th };
+    }
+  }
+  return null;
 }
