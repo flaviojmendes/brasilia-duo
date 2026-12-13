@@ -258,9 +258,9 @@ function draw(){
   const {x,z,ane:isAne,speed,yaw,stride,flight,target,targets:goals,count}=session;
   ane.root.visible=isAne;jose.root.visible=!isAne;
   const character=isAne?ane:jose;
-  character.animate(clock,stride,Math.min(1,speed/5));
+  character.animate(clock,stride,Math.min(1,speed/5),session.burst>0);
   player.position.set(x,.04,z);
-  player.rotation.y=menu?-.73+Math.sin(clock*.7)*.19:yaw;
+  player.rotation.y=menu?-.56+Math.sin(clock*.7)*.12:yaw;
   shadow.position.set(x-.12,.04,z+.07);
   shadow.rotation.y=player.rotation.y;
   const age=clock-flash;
