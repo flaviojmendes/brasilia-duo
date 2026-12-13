@@ -1,3 +1,4 @@
+import {makeCamera, promenade, deck, monument, shadow, actorShadow, bridge} from './depth.js?v=9';
 // Realistic, painterly architectural rendering of Brasília, Brazil
 // Natural Planalto Central light, exposed white concrete (concreto aparente),
 // Pedra Portuguesa paving, Oscar Niemeyer monuments, Athos Bulcão tiles, and real Cerrado flora
@@ -101,9 +102,9 @@ const PALETTES = {
   },
 };
 
-export function drawBrasiliaBackground(ctx, viewW, viewH, camX, groundScreenY, level, time) {
+export function drawBrasiliaBackground(ctx, viewW, viewH, camX, groundScreenY, level, time, playing = false) {
   const pal = PALETTES[level.theme] || PALETTES.morning;
-  // Lock sky & horizon strictly to the exact world ground plane!
+  // The skyline meets the far end of the promenade.
   const horizonY = Math.round(groundScreenY);
 
   // 1. O Céu de Brasília — spans from top of screen down to the exact ground horizon
@@ -160,6 +161,7 @@ export function drawBrasiliaBackground(ctx, viewW, viewH, camX, groundScreenY, l
   drawLandscape(ctx, viewW, horizonY, camX, level.theme);
 
   // Stage-specific non-repeating atmospheric distant context resting strictly on horizonY
+  if (playing) return;
   const pxSlow = -camX * 0.18;
   if (level.theme === 'sunset') {
     // Stage 5: Calm Lago Paranoá water fills smoothly from horizonY down to bottom of screen
@@ -305,11 +307,30 @@ export function drawPostcard(ctx, width, height, level) {
   const pal = PALETTES[theme];
   const scale = Math.min(width/510, height/385, 1.65);
   drawBrasiliaBackground(ctx,width,height,0,height,level,time);
-  const landmark = { morning: drawAuthenticCatedral, afternoon: drawAuthenticCongresso,
-    midday: drawFoguetinhoParque, golden: drawIgrejinhaFatima, sunset: drawAuthenticPalacioAlvorada }[theme];
-  landmark(ctx,width/2,height,scale,time);
+  // Miniature stage on a slowly tracking camera above the selector.
+  const orbit=Math.sin(time*.32);
+  ctx.save();
+  ctx.translate(width/2,height);
+  const zoom=Math.min(scale*.88,Math.max(.22,(height-67)/285));
+  ctx.scale(zoom,zoom);
+  const preview=makeCamera(ctx,0,theme,orbit*175);
+  if(theme==='sunset'){
+    bridge(preview,-335,22,260,670);
+  } else if(theme==='midday'||theme==='golden'){
+    const landmark=theme==='midday'?drawFoguetinhoParque:drawIgrejinhaFatima;
+    landmark(ctx,orbit*16,-12,1.08,time);
+  } else {
+    ctx.lineCap='round';
+    monument(preview,{x:0,y:52,kind:theme==='morning'?'catedral':'congresso'});
+  }
+  ctx.restore();
+  const lawn=ctx.createLinearGradient(0,height-42*zoom,0,height);
+  lawn.addColorStop(0,theme==='sunset'?'#f8b587':'#a2d762');
+  lawn.addColorStop(1,theme==='sunset'?'#894175':'#40875c');
+  ctx.fillStyle=lawn;
+  ctx.fillRect(0,height-15*zoom,width,16*zoom);
   for (const side of [-1,1]) {
-    drawIpeTree(ctx,width*(.5+side*.44),height,scale*1.52,pal,time+side);
+    drawIpeTree(ctx,width*(.5+side*.44)-orbit*8,height,scale*1.52,pal,time+side);
     drawIpeTree(ctx,width*(.5+side*.334),height,scale*.86,pal,time+side);
   }
 }
@@ -429,228 +450,6 @@ function drawEsplanadaMinisterios(ctx, x, baseY, count) {
       ctx.fillRect(bx + 6 + p * 19, baseY - 14, 4.5, 14);
     }
   }
-  ctx.restore();
-}
-
-export function drawMuseuNacional(ctx, cx, baseY, scale = 1) {
-  ctx.save();
-  ctx.translate(cx, baseY);
-  ctx.scale(scale, scale);
-
-  ctx.fillStyle = '#d5dde5';
-  ctx.fillRect(-130, -6, 260, 8);
-
-  const domeGrad = ctx.createRadialGradient(-32, -92, 10, 0, -25, 118);
-  domeGrad.addColorStop(0, '#ffffff');
-  domeGrad.addColorStop(0.68, '#ebeef2');
-  domeGrad.addColorStop(1, '#c3ced9');
-  ctx.fillStyle = domeGrad;
-  ctx.beginPath();
-  ctx.arc(0, -6, 98, Math.PI, 0);
-  ctx.closePath();
-  ctx.fill();
-
-  // Cast shadow of the famous floating curving ramp across the dome
-  ctx.strokeStyle = 'rgba(62, 82, 106, 0.34)';
-  ctx.lineWidth = 8;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-118, 0);
-  ctx.quadraticCurveTo(-18, -56, 120, -34);
-  ctx.stroke();
-
-  // Pure white floating external circular concrete ramp
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 11;
-  ctx.beginPath();
-  ctx.moveTo(-124, -10);
-  ctx.quadraticCurveTo(-20, -68, 124, -44);
-  ctx.stroke();
-
-  ctx.fillStyle = '#2c3f52';
-  ctx.fillRect(-34, -26, 68, 20);
-  ctx.restore();
-}
-
-export function drawAuthenticCatedral(ctx, cx, baseY, scale = 1, time = 0) {
-  ctx.save();
-  ctx.translate(cx, baseY);
-  ctx.scale(scale, scale);
-
-  // Reflective surrounding Espelho d'Água
-  ctx.fillStyle = 'rgba(66, 144, 186, 0.55)';
-  ctx.fillRect(-155, -7, 310, 11);
-
-  // Freestanding curved concrete Campanário bell tower
-  ctx.save();
-  ctx.translate(132, -6);
-  ctx.fillStyle = '#f2f5f7';
-  ctx.beginPath();
-  ctx.moveTo(-10, 0);
-  ctx.quadraticCurveTo(-12, -55, -4, -96);
-  ctx.lineTo(14, -96);
-  ctx.quadraticCurveTo(6, -55, 10, 0);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#cfd8e0';
-  ctx.beginPath();
-  ctx.moveTo(4, -96);
-  ctx.lineTo(14, -96);
-  ctx.quadraticCurveTo(6, -55, 10, 0);
-  ctx.lineTo(4, 0);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#4c3a2c';
-  ctx.beginPath();
-  ctx.arc(3, -78, 4.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  // Marianne Peretti luminous translucent stained glass
-  const glassGrad = ctx.createLinearGradient(0, -168, 0, -6);
-  glassGrad.addColorStop(0, 'rgba(216, 244, 255, 0.88)');
-  glassGrad.addColorStop(0.36, 'rgba(66, 168, 206, 0.84)');
-  glassGrad.addColorStop(0.72, 'rgba(34, 126, 164, 0.84)');
-  glassGrad.addColorStop(1, 'rgba(24, 78, 134, 0.9)');
-  ctx.fillStyle = glassGrad;
-  ctx.beginPath();
-  ctx.moveTo(-114, -6);
-  ctx.quadraticCurveTo(-48, -90, -58, -162);
-  ctx.lineTo(58, -162);
-  ctx.quadraticCurveTo(48, -90, 114, -6);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = 'rgba(72, 188, 158, 0.28)';
-  ctx.beginPath();
-  ctx.ellipse(-22, -78, 26, 48, -0.25, 0, Math.PI * 2);
-  ctx.ellipse(26, -68, 22, 42, 0.25, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 16 hyperboloid white concrete columns with natural sunlight/shadow modeling
-  const ribs = [-1.0, -0.84, -0.66, -0.46, -0.24, 0, 0.24, 0.46, 0.66, 0.84, 1.0];
-  for (const r of ribs) {
-    const botX = r * 122;
-    const waistX = r * 35;
-    const topX = r * 70;
-    ctx.strokeStyle = 'rgba(116, 134, 154, 0.45)';
-    ctx.lineWidth = 8.4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(botX + 2.5, -6);
-    ctx.quadraticCurveTo(waistX + 2, -96, topX + 2, -176);
-    ctx.stroke();
-
-    ctx.strokeStyle = Math.abs(r) > 0.72 ? '#e9eef2' : '#fcfdfd';
-    ctx.lineWidth = Math.abs(r) === 1 ? 7.6 : 6.0;
-    ctx.beginPath();
-    ctx.moveTo(botX, -6);
-    ctx.quadraticCurveTo(waistX, -96, topX, -176);
-    ctx.stroke();
-  }
-
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.moveTo(0, -176);
-  ctx.lineTo(0, -198);
-  ctx.moveTo(-7, -189);
-  ctx.lineTo(7, -189);
-  ctx.stroke();
-
-  // Four bronze Evangelists on travertine plinths
-  for (const ex of [-136, -124, -112, -100]) {
-    ctx.fillStyle = '#ddd8ce';
-    ctx.fillRect(ex - 4, -9, 8, 5);
-    ctx.fillStyle = '#4a3d34';
-    ctx.fillRect(ex - 2.2, -25, 4.4, 16);
-    ctx.beginPath();
-    ctx.arc(ex, -27.5, 2.7, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  const glint = 0.5 + 0.5 * Math.sin(time * 2.0);
-  ctx.fillStyle = `rgba(255,255,255,${0.14 * glint})`;
-  ctx.beginPath();
-  ctx.ellipse(0, -116, 28, 38, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-export function drawAuthenticCongresso(ctx, cx, baseY, scale = 1) {
-  ctx.save();
-  ctx.translate(cx, baseY);
-  ctx.scale(scale, scale);
-
-  // Twin 28-story H-towers with sunlit white marble face + shaded side + crisp glazing
-  for (const tx of [-35, 7]) {
-    ctx.fillStyle = '#f5f7f9';
-    ctx.fillRect(tx, -228, 28, 188);
-    ctx.fillStyle = '#d3dce4';
-    ctx.fillRect(tx + 24, -228, 4, 188);
-    ctx.fillStyle = '#3f6280';
-    ctx.fillRect(tx + 4, -222, 19, 178);
-    ctx.fillStyle = '#c8d7e4';
-    for (let y = -218; y < -46; y += 8) {
-      ctx.fillRect(tx + 4, y, 19, 1.6);
-    }
-  }
-  ctx.fillStyle = '#e0e7ee';
-  ctx.fillRect(-7, -134, 14, 18);
-
-  // Senado Federal Convex Dome (left)
-  const domeG = ctx.createRadialGradient(-108, -70, 5, -98, -42, 48);
-  domeG.addColorStop(0, '#ffffff');
-  domeG.addColorStop(0.75, '#e8edf2');
-  domeG.addColorStop(1, '#c5d0dc');
-  ctx.fillStyle = domeG;
-  ctx.beginPath();
-  ctx.arc(-98, -42, 45, Math.PI, 0);
-  ctx.closePath();
-  ctx.fill();
-
-  // Câmara dos Deputados Concave Upward Bowl (right)
-  const bowlG = ctx.createLinearGradient(48, -80, 170, -42);
-  bowlG.addColorStop(0, '#ffffff');
-  bowlG.addColorStop(0.65, '#eaeff3');
-  bowlG.addColorStop(1, '#c4d0dc');
-  ctx.fillStyle = bowlG;
-  ctx.beginPath();
-  ctx.moveTo(46, -74);
-  ctx.quadraticCurveTo(56, -42, 108, -42);
-  ctx.quadraticCurveTo(160, -42, 170, -74);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#cfdbe6';
-  ctx.beginPath();
-  ctx.ellipse(108, -74, 62, 5.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Horizontal white marble palace facade
-  ctx.fillStyle = '#f8fafb';
-  ctx.fillRect(-190, -42, 380, 36);
-  ctx.fillStyle = '#406a8c';
-  ctx.fillRect(-184, -33, 368, 16);
-  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
-  ctx.lineWidth = 1.1;
-  for (let mx = -176; mx <= 176; mx += 16) {
-    ctx.beginPath();
-    ctx.moveTo(mx, -33);
-    ctx.lineTo(mx, -17);
-    ctx.stroke();
-  }
-
-  // Front espelho d'água & white ceremonial ramp
-  ctx.fillStyle = 'rgba(56, 138, 184, 0.52)';
-  ctx.fillRect(-185, -7, 370, 9);
-  ctx.fillStyle = '#f2f4f6';
-  ctx.beginPath();
-  ctx.moveTo(-48, -4);
-  ctx.lineTo(14, -42);
-  ctx.lineTo(44, -42);
-  ctx.lineTo(-10, -4);
-  ctx.closePath();
-  ctx.fill();
   ctx.restore();
 }
 
@@ -828,50 +627,6 @@ function drawLagoSailboat(ctx, x, y, scale = 1) {
   ctx.restore();
 }
 
-export function drawAuthenticPalacioAlvorada(ctx, cx, baseY, scale = 1) {
-  ctx.save();
-  ctx.translate(cx, baseY);
-  ctx.scale(scale, scale);
-
-  ctx.fillStyle = 'rgba(72, 134, 178, 0.48)';
-  ctx.fillRect(-185, -5, 370, 9);
-
-  ctx.fillStyle = '#243750';
-  ctx.fillRect(-158, -80, 316, 68);
-  ctx.fillStyle = 'rgba(255, 220, 148, 0.16)';
-  ctx.fillRect(-146, -54, 292, 34);
-
-  ctx.fillStyle = '#f9fafb';
-  ctx.fillRect(-172, -88, 344, 9);
-  ctx.fillRect(-172, -13, 344, 13);
-
-  ctx.fillStyle = '#fcfdfd';
-  ctx.strokeStyle = 'rgba(155, 170, 186, 0.65)';
-  ctx.lineWidth = 1.2;
-  for (let i = -3; i <= 3; i++) {
-    const x = i * 48;
-    ctx.beginPath();
-    ctx.moveTo(x - 24, -79);
-    ctx.bezierCurveTo(x - 10, -56, x - 3, -36, x - 2.5, -13);
-    ctx.lineTo(x + 2.5, -13);
-    ctx.bezierCurveTo(x + 3, -36, x + 10, -56, x + 24, -79);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // Capela da Alvorada
-  ctx.fillStyle = '#f4f6f8';
-  ctx.beginPath();
-  ctx.moveTo(182, -13);
-  ctx.quadraticCurveTo(176, -42, 186, -56);
-  ctx.lineTo(208, -56);
-  ctx.quadraticCurveTo(218, -42, 212, -13);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
 export function drawFoguetinhoParque(ctx, cx, baseY, scale = 1) {
   ctx.save();
   ctx.translate(cx, baseY);
@@ -1001,40 +756,6 @@ export function drawIgrejinhaFatima(ctx, cx, baseY, scale = 1) {
   ctx.restore();
 }
 
-export function drawSuperquadraBlock(ctx, cx, baseY, scale = 1) {
-  ctx.save();
-  ctx.translate(cx, baseY);
-  ctx.scale(scale, scale);
-
-  // Shaded open pilotis ground space underneath the block (authentic SQS 308!)
-  ctx.fillStyle = 'rgba(42, 54, 66, 0.16)';
-  ctx.fillRect(-126, -34, 252, 34);
-
-  ctx.fillStyle = '#dde3e8';
-  for (let i = -4; i <= 4; i++) {
-    ctx.fillRect(i * 28 - 4, -36, 8, 36);
-  }
-
-  // 6-story modernist travertine/concrete residential slab
-  ctx.fillStyle = '#f2efe7';
-  ctx.fillRect(-132, -138, 264, 104);
-  ctx.fillStyle = '#d7d2c6';
-  ctx.fillRect(124, -138, 8, 104);
-
-  // Refined authentic cobogó / brise-soleil facades
-  const cobogoCols = ['#2a6fa8', '#d9ad30', '#3a8784', '#c26548'];
-  for (let row = 0; row < 5; row++) {
-    const ry = -130 + row * 19;
-    ctx.fillStyle = '#537e9e';
-    ctx.fillRect(-124, ry, 248, 11);
-    for (let c = 0; c < 6; c++) {
-      ctx.fillStyle = cobogoCols[(row + c) % cobogoCols.length];
-      ctx.fillRect(-122 + c * 42, ry, 14, 11);
-    }
-  }
-  ctx.restore();
-}
-
 export function drawHeroTorreDeTV(ctx, cx, baseY, scale = 1) {
   ctx.save();
   ctx.translate(cx, baseY);
@@ -1047,58 +768,103 @@ export function drawHeroTorreDeTV(ctx, cx, baseY, scale = 1) {
 // FOREGROUND WORLD, REAL PAVING, GROUNDED OBSTACLES & REALISTIC THREATS
 // ============================================================================
 
-export function drawLevelWorld(ctx, level, time, worldBottom = 900) {
+export function drawLevelWorld(ctx, level, time, worldBottom = 900, actors = []) {
   const pal = PALETTES[level.theme] || PALETTES.morning;
   const gY = level.groundY || 560;
 
-  // 1. Background flora, murals, authentic streetlamps, green signs, and hero monuments
-  const transform = ctx.getTransform();
-  const left = -transform.e / transform.a;
-  const right = left + ctx.canvas.width / transform.a;
+  const cam = makeCamera(ctx,gY,level.theme);
+  const {left,right,project,plane,box} = cam;
+  const leaves = level.theme === 'golden'
+    ? {ipeColor:'#ae7948',ipeLight:'#e7ba60',ipeShade:'#755067'}
+    : {ipeColor:'#419777',ipeLight:'#91c655',ipeShade:'#286e6d'};
+  promenade(cam,time,(x,y,scale)=>drawIpeTree(ctx,x,y,scale,leaves,time+x));
+  if (level.theme==='sunset') {
+    bridge(cam,34,gY,730,1880);
+    plane(465,()=>drawLagoSailboat(ctx,550+Math.sin(time*.4)*22,gY,.96));
+  }
+  const modeled = new Set();
+  for(const dec of level.decorations){
+    if(dec.type!=='landmark'||dec.x<left-850||dec.x>right+850)continue;
+    ctx.save();ctx.lineCap='round';
+    if(monument(cam,dec))modeled.add(dec);
+    ctx.restore();
+  }
   for (const dec of level.decorations) {
-    if (dec.x < left - 500 || dec.x > right + 500) continue;
-    if (dec.type === 'ipe') {
-      drawIpeTree(ctx, dec.x, dec.y, dec.scale || 1, dec.pink ? PALETTES.sunset : pal, time + dec.x * 0.01);
-    } else if (dec.type === 'buriti') {
-      drawBuritiPalm(ctx, dec.x, dec.y, dec.scale || 1, time + dec.x * 0.01);
-    } else if (dec.type === 'lamp') {
-      drawBrasiliaStreetlamp(ctx, dec.x, dec.y, level.theme === 'sunset' || level.theme === 'golden');
-    } else if (dec.type === 'sign') {
-      drawBrasiliaGreenSign(ctx, dec.x, dec.y, dec.topText, dec.subText);
-    } else if (dec.type === 'mural') {
-      drawAthosBulcaoMural(ctx, dec.x, dec.y, dec.w, dec.h, dec.seed || 1);
-      ctx.fillStyle = '#b7dae581';
-      ctx.fillRect(dec.x, dec.y, dec.w, dec.h);
-    } else if (dec.type === 'landmark') {
-      if (dec.kind === 'catedral') drawAuthenticCatedral(ctx, dec.x, dec.y, dec.scale || 1, time);
-      else if (dec.kind === 'museu') drawMuseuNacional(ctx, dec.x, dec.y, dec.scale || 1);
-      else if (dec.kind === 'congresso') drawAuthenticCongresso(ctx, dec.x, dec.y, dec.scale || 1);
-      else if (dec.kind === 'bandeira') drawBandeiraNacional(ctx, dec.x, dec.y, dec.scale || 1, time);
-      else if (dec.kind === 'alvorada') drawAuthenticPalacioAlvorada(ctx, dec.x, dec.y, dec.scale || 1);
-      else if (dec.kind === 'foguetinho') drawFoguetinhoParque(ctx, dec.x, dec.y, dec.scale || 1);
-      else if (dec.kind === 'igrejinha') drawIgrejinhaFatima(ctx, dec.x, dec.y, dec.scale || 1);
-      else if (dec.kind === 'superquadra') drawSuperquadraBlock(ctx, dec.x, dec.y, dec.scale || 1);
-      else if (dec.kind === 'torre') drawHeroTorreDeTV(ctx, dec.x, dec.y, dec.scale || 1);
-    }
+    if (dec.x < left - 600 || dec.x > right + 600) continue;
+    if (modeled.has(dec)) continue;
+    const depth = dec.type==='landmark'?300:dec.type==='mural'?190:144;
+    if(dec.type==='mural') box(dec.x,dec.y,depth,dec.w,dec.h,28,'#fffadd','#fff','#6797af');
+    plane(depth,()=>{
+      if (dec.type === 'ipe') {
+        drawIpeTree(ctx, dec.x, dec.y, (dec.scale || 1)*1.23, dec.pink ? PALETTES.sunset : pal, time + dec.x * 0.01);
+      } else if (dec.type === 'buriti') {
+        drawBuritiPalm(ctx, dec.x, dec.y, dec.scale || 1, time + dec.x * 0.01);
+      } else if (dec.type === 'lamp') {
+        drawBrasiliaStreetlamp(ctx, dec.x, dec.y, level.theme === 'sunset' || level.theme === 'golden');
+      } else if (dec.type === 'sign') {
+        drawBrasiliaGreenSign(ctx, dec.x, dec.y, dec.topText, dec.subText);
+      } else if (dec.type === 'mural') {
+        drawAthosBulcaoMural(ctx, dec.x, dec.y, dec.w, dec.h, dec.seed || 1);
+        ctx.fillStyle = '#b7dae581';
+        ctx.fillRect(dec.x, dec.y, dec.w, dec.h);
+      } else if (dec.type === 'landmark') {
+        if (dec.kind === 'bandeira') drawBandeiraNacional(ctx, dec.x, dec.y, dec.scale || 1, time);
+        else if (dec.kind === 'foguetinho') drawFoguetinhoParque(ctx, dec.x, dec.y, dec.scale || 1);
+        else if (dec.kind === 'igrejinha') drawIgrejinhaFatima(ctx, dec.x, dec.y, dec.scale || 1);
+        else if (dec.kind === 'torre') drawHeroTorreDeTV(ctx, dec.x, dec.y, dec.scale || 1);
+      }
+    });
   }
 
-  // 2. Solid platforms & Oscar Niemeyer concrete ramps — extend foundations cleanly to worldBottom!
-  for (const s of level.solids) {
-    if (s.x + s.w < left || s.x > right) continue;
-    if (s.slope) {
-      drawModernistRamp(ctx, s, worldBottom);
-    } else {
-      const grounded = s.y + s.h >= gY - 10;
-      const drawH = grounded ? Math.max(s.h, worldBottom - s.y) : s.h;
-      drawModernistPlatform(ctx, s, drawH);
+  const visible = s=>s.x+s.w>=left-150 && s.x<=right+150;
+  // Paint from the low surfaces to high ones so a raised path hides its base.
+  for(const s of level.solids.filter(visible).sort((a,b)=>b.y-a.y || Number(!!a.slope)-Number(!!b.slope))){
+    deck(cam,s,worldBottom);
+  }
+  for(const w of level.waters.filter(visible)){
+    const far=144;
+    const y=w.y+3;
+    const water=ctx.createLinearGradient(0,project(0,y,far)[1],0,project(0,y,-47)[1]);
+    water.addColorStop(0,level.theme==='sunset'?'#524373':'#18809b');
+    water.addColorStop(1,level.theme==='sunset'?'#d57f7b':'#63d6d3');
+    cam.face(water,[w.x,y,-47],[w.x+w.w,y,-47],[w.x+w.w,y,far],[w.x,y,far]);
+    for(let i=0;i<32;i++){
+      const x=w.x+9+(i*93)%(w.w-32),z=5+i*4+Math.sin(time*2+i)*6;
+      cam.beam('#fff8d88c',1.8,[x,y,z],[x+7+i%17,y,z]);
+    }
+    const [x0,y0]=project(w.x,y,-47),[x1]=project(w.x+w.w,y,-47);
+    drawWaterPool(ctx,{x:x0,y:y0-4,w:x1-x0},pal,time,worldBottom-y0+10);
+    ctx.save();
+    ctx.beginPath();ctx.rect(x0,y0,x1-x0,worldBottom-y0);ctx.clip();
+    for(let i=0;i<24;i++){
+      const u=x0+((i*73+Math.sin(time+i)*13)%(x1-x0));
+      ctx.fillStyle=i%3?'#fff9c82e':'#ffedde55';
+      ctx.fillRect(u,y0+7+(i*29)%142,8+14*Math.sin(i),1.6);
+    }
+    ctx.restore();
+  }
+  for(const dec of level.decorations){
+    if(dec.x<left-100||dec.x>right+100)continue;
+    if(dec.type==='ipe'||dec.type==='buriti'){
+      const [u,v]=project(dec.x,dec.y,142);
+      ctx.save();
+      ctx.translate(u,v);ctx.rotate(-.43);
+      ctx.fillStyle='#21395f39';
+      ctx.beginPath();ctx.ellipse(-28,0,45,8,0,0,Math.PI*2);ctx.fill();
+      ctx.restore();
     }
   }
-
-  // 3. One-way balconies / piloti ledges
-  for (const p of level.oneways) drawOnewayBalcony(ctx, p);
-
-  // 4. Architectural panoramic glass & steel lifts
-  for (const m of level.movingPlatforms) drawMovingPlatform(ctx, m);
+  for(const p of level.oneways.filter(visible)){
+    for(const x of [p.x+12,p.x+p.w-20]){
+      box(x,p.y,25,8,p.pillarH||70,9,'#fff','#e2e5dd','#748c9d');
+    }
+    deck(cam,p,worldBottom,'balcony');
+  }
+  for(const m of level.movingPlatforms.filter(visible)){
+    cam.beam('#fff9dcaa',2,[m.x1+m.w/2,m.y1,0],[m.x2+m.w/2,m.y2,0]);
+    deck(cam,m,worldBottom,'lift');
+  }
+  for(const b of level.buoys.filter(visible))deck(cam,b,worldBottom,'raft');
 
   // 5. Parque da Cidade timber seesaws (gangorras)
   for (const ss of level.seesaws) drawSeesaw(ctx, ss);
@@ -1110,7 +876,11 @@ export function drawLevelWorld(ctx, level, time, worldBottom = 900) {
   for (const g of level.gates) drawGate(ctx, g);
 
   // 8. Pushable travertine & azulejo architectural cubes
-  for (const cr of level.crates) drawCrate(ctx, cr);
+  for (const cr of level.crates) {
+    shadow(cam,cr.x+cr.w/2,cr.y+cr.h,cr.w,28);
+    box(cr.x,cr.y,0,cr.w,cr.h,cr.w,'#fef5d6','#ead8be','#927960');
+    drawCrate(ctx,cr);
+  }
 
   // 9. Grounded wooden/rubberized park spring decks
   for (const tr of level.trampolines) drawTrampoline(ctx, tr);
@@ -1118,11 +888,10 @@ export function drawLevelWorld(ctx, level, time, worldBottom = 900) {
   // 10. Espelho d'água fountain jets
   for (const f of level.fountains) drawFountain(ctx, f, time);
 
-  // 11. Buoyant wooden Orla / Pontão floating piers
-  for (const b of level.buoys) drawBuoy(ctx, b);
-
   // 11b. Minimalist Brasília sector totems (checkpoints)
   for (const cp of (level.checkpoints || [])) drawCheckpoint(ctx, cp, time);
+
+  for(const actor of actors)actorShadow(cam,level,actor);
 
   // 11c. Naturalistic chill Capybaras
   for (const cap of (level.capybaras || [])) drawFriendlyCapybara(ctx, cap, time);
@@ -1148,10 +917,6 @@ export function drawLevelWorld(ctx, level, time, worldBottom = 900) {
   // 13. Grounded Brasília architectural monument finish plaque
   drawStageGoal(ctx, level.goal, time);
 
-  // 14. Shimmering Water / Mirror Pools extending cleanly down to worldBottom
-  for (const w of level.waters) {
-    drawWaterPool(ctx, w, pal, time, Math.max(w.h, worldBottom - w.y));
-  }
 }
 
 // Authentic slender curved Esplanada / Eixo Monumental modernist streetlamp!
@@ -1232,189 +997,6 @@ function drawBuritiPalm(ctx, x, baseY, scale, t) {
     ctx.quadraticCurveTo(Math.cos(a) * 18, Math.sin(a) * 14 - 4, Math.cos(a) * 32, Math.sin(a) * 26 + 5);
     ctx.stroke();
   }
-  ctx.restore();
-}
-
-function drawModernistPlatform(ctx, s, drawH = s.h) {
-  ctx.save();
-  const style = s.style || 'concrete';
-  const h = drawH;
-
-  if (style === 'grass') {
-    ctx.translate(s.x,s.y);
-    ctx.beginPath();
-    ctx.rect(0,-8,s.w,h+8);
-    ctx.clip();
-    const soil = ctx.createLinearGradient(0,0,0,Math.max(165,h));
-    soil.addColorStop(0,'#a34430');
-    soil.addColorStop(.22,'#cd6841');
-    soil.addColorStop(.64,'#894035');
-    soil.addColorStop(1,'#48283a');
-    ctx.fillStyle = soil;
-    ctx.fillRect(0,0,s.w,h);
-    const turf = cachedArt('turf',320,264,c => {
-      for (let i=0; i<90; i++) {
-        const x = (i*119)%320;
-        const y = 30 + (i*67)%232;
-        c.fillStyle = i%2 ? '#ffb56944' : '#581f3336';
-        c.beginPath();
-        c.ellipse(x,y,3+i%9,1+i%4,i%5*.19-.4,0,Math.PI*2);
-        c.fill();
-      }
-      for (const [y,color] of [[24,'#692e35'],[20,'#20654f'],[14,'#5eac44'],[9,'#a9de53']]) {
-        c.fillStyle = color;
-        c.fillRect(0,8,320,y-8);
-        for (let x=0; x<320; x+=8) dot(c,x+4,y,4+Math.sin(x*.45+y)*2);
-      }
-      c.fillStyle = '#d4f97e';
-      c.fillRect(0,8,320,2);
-      for (let x=6; x<315; x+=17) {
-        c.fillStyle = x%3 ? '#84ca45' : '#bded62';
-        c.beginPath();
-        c.moveTo(x-3,11);
-        c.lineTo(x-6,4+3*Math.sin(x));
-        c.lineTo(x,8);
-        c.lineTo(x+4,2);
-        c.lineTo(x+3,11);
-        c.fill();
-      }
-    });
-    for (let x=0; x<s.w; x+=320) ctx.drawImage(turf,x,-8,320,264);
-    ctx.restore();
-    return;
-  } else if (style === 'azulejo') {
-    // Authentic Athos Bulcão glazed ceramic wall band (max ~136px) mounted on calm exposed concrete plinth!
-    const tileH = Math.min(h, 136);
-    drawAthosBulcaoMural(ctx, s.x, s.y, s.w, tileH, s.seed || 3);
-    if (h > tileH) {
-      const plinthG = ctx.createLinearGradient(0, s.y + tileH, 0, s.y + h);
-      plinthG.addColorStop(0, '#cfc9bc');
-      plinthG.addColorStop(1, '#999286');
-      ctx.fillStyle = plinthG;
-      ctx.fillRect(s.x, s.y + tileH, s.w, h - tileH);
-      ctx.fillStyle = 'rgba(60, 54, 46, 0.2)';
-      ctx.fillRect(s.x, s.y + tileH, s.w, 3);
-    }
-    ctx.fillStyle = '#f7f5f0';
-    ctx.fillRect(s.x - 1, s.y, s.w + 2, 9);
-    ctx.fillStyle = 'rgba(72, 82, 92, 0.22)';
-    ctx.fillRect(s.x, s.y + 9, s.w, 3);
-  } else if (style === 'bridge') {
-    const brG = ctx.createLinearGradient(0, s.y, 0, s.y + h);
-    brG.addColorStop(0, '#eef1f5');
-    brG.addColorStop(0.2, '#cfd7e0');
-    brG.addColorStop(1, '#8d99a8');
-    ctx.fillStyle = brG;
-    ctx.fillRect(s.x, s.y, s.w, h);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(s.x, s.y, s.w, 5);
-    ctx.strokeStyle = 'rgba(240, 244, 248, 0.72)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(s.x + 4, s.y - 14);
-    ctx.lineTo(s.x + s.w - 4, s.y - 14);
-    ctx.moveTo(s.x + 4, s.y - 7);
-    ctx.lineTo(s.x + s.w - 4, s.y - 7);
-    ctx.stroke();
-    for (let px = s.x + 12; px < s.x + s.w - 8; px += 42) {
-      ctx.beginPath();
-      ctx.moveTo(px, s.y - 14);
-      ctx.lineTo(px, s.y);
-      ctx.stroke();
-    }
-  } else {
-    const concG = ctx.createLinearGradient(0, s.y, 0, s.y + h);
-    concG.addColorStop(0, '#eae6dd');
-    concG.addColorStop(0.2, '#c2d4dc');
-    concG.addColorStop(1, '#637697');
-    ctx.fillStyle = concG;
-    ctx.fillRect(s.x, s.y, s.w, h);
-
-    ctx.fillStyle = '#f8f6f1';
-    ctx.fillRect(s.x, s.y, s.w, 9);
-    ctx.fillStyle = 'rgba(58, 62, 68, 0.28)';
-    for (let px = s.x + 4; px < s.x + s.w - 8; px += 14) {
-      ctx.fillRect(px, s.y + 6, 7, 2.5);
-    }
-
-    ctx.fillStyle = '#35456a44';
-    ctx.fillRect(s.x, s.y+9, s.w, 6);
-    ctx.strokeStyle = 'rgba(110, 105, 96, 0.2)';
-    ctx.lineWidth = 1;
-    for (let jx = s.x + 68; jx < s.x + s.w; jx += 68) {
-      ctx.beginPath();
-      ctx.moveTo(jx, s.y + 9);
-      ctx.lineTo(jx, s.y + h);
-      ctx.stroke();
-    }
-  }
-
-  ctx.strokeStyle = 'rgba(62, 54, 46, 0.2)';
-  ctx.lineWidth = 1.1;
-  ctx.strokeRect(s.x, s.y, s.w, h);
-  ctx.restore();
-}
-
-function drawModernistRamp(ctx, s, worldBottom = s.y + s.h + 200) {
-  ctx.save();
-  const botY = Math.max(s.y + s.h, worldBottom);
-  ctx.beginPath();
-  if (s.slope === 'up') {
-    ctx.moveTo(s.x, s.y + s.h);
-    ctx.lineTo(s.x + s.w, s.y);
-    ctx.lineTo(s.x + s.w, botY);
-    ctx.lineTo(s.x, botY);
-  } else {
-    ctx.moveTo(s.x, s.y);
-    ctx.lineTo(s.x + s.w, s.y + s.h);
-    ctx.lineTo(s.x + s.w, botY);
-    ctx.lineTo(s.x, botY);
-  }
-  ctx.closePath();
-  const rampG = ctx.createLinearGradient(0, s.y, 0, botY);
-  rampG.addColorStop(0, '#f2efe8');
-  rampG.addColorStop(0.25, '#c2d4dc');
-  rampG.addColorStop(1, '#637697');
-  ctx.fillStyle = rampG;
-  ctx.fill();
-
-  // Crisp sunlit white concrete parapet lip along slope
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 4.5;
-  ctx.beginPath();
-  if (s.slope === 'up') {
-    ctx.moveTo(s.x + 2, s.y + s.h - 1);
-    ctx.lineTo(s.x + s.w, s.y + 1);
-  } else {
-    ctx.moveTo(s.x, s.y + 1);
-    ctx.lineTo(s.x + s.w - 2, s.y + s.h - 1);
-  }
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawOnewayBalcony(ctx, p) {
-  ctx.save();
-  // Slender cylindrical concrete pilotis supports
-  ctx.fillStyle = 'rgba(202, 210, 218, 0.78)';
-  ctx.fillRect(p.x + 14, p.y + 12, 6, p.pillarH || 70);
-  ctx.fillRect(p.x + p.w - 20, p.y + 12, 6, p.pillarH || 70);
-
-  // Crisp modernist white concrete slab with subtle underside shadow
-  ctx.fillStyle = '#cfd5dc';
-  ctx.fillRect(p.x + 1, p.y + 9, p.w - 2, 5);
-  ctx.fillStyle = '#f8f7f3';
-  ctx.beginPath();
-  ctx.roundRect(p.x, p.y, p.w, 11, 3);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(72, 66, 58, 0.25)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  // Subtle architectural accent trim
-  ctx.fillStyle = p.accent || '#256ba8';
-  ctx.globalAlpha = 0.72;
-  ctx.fillRect(p.x + 6, p.y + 7, p.w - 12, 2.5);
   ctx.restore();
 }
 
@@ -1511,40 +1093,6 @@ function drawIpeTree(ctx, x, baseY, scale, pal, t) {
   ctx.restore();
 }
 
-function drawMovingPlatform(ctx, m) {
-  ctx.save();
-  // Subtle brushed-steel cable guide line
-  ctx.strokeStyle = 'rgba(215, 224, 232, 0.55)';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(m.x1 + m.w * 0.5, m.y1 + 10);
-  ctx.lineTo(m.x2 + m.w * 0.5, m.y2 + 10);
-  ctx.stroke();
-
-  // Subtle tinted glass safety balustrade above walkway deck
-  ctx.fillStyle = 'rgba(175, 214, 235, 0.28)';
-  ctx.fillRect(m.x + 6, m.y - 11, m.w - 12, 11);
-  ctx.strokeStyle = 'rgba(240, 245, 250, 0.65)';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.moveTo(m.x + 6, m.y - 11);
-  ctx.lineTo(m.x + m.w - 6, m.y - 11);
-  ctx.stroke();
-
-  // Brushed stainless steel & wood-slat architectural platform deck
-  ctx.fillStyle = '#c8cfd6';
-  ctx.beginPath();
-  ctx.roundRect(m.x, m.y, m.w, m.h, 4);
-  ctx.fill();
-  ctx.fillStyle = '#8b6848';
-  ctx.fillRect(m.x + 4, m.y + 2, m.w - 8, 5);
-  ctx.strokeStyle = 'rgba(58, 66, 74, 0.45)';
-  ctx.lineWidth = 1.2;
-  ctx.strokeRect(m.x, m.y, m.w, m.h);
-  ctx.restore();
-}
-
-// Authentic Parque da Cidade Ipê-Wood & Steel Playground Seesaw ("Gangorra")
 function drawSeesaw(ctx, ss) {
   ctx.save();
   // Cast concrete & steel pivot pedestal
@@ -1724,33 +1272,6 @@ function drawFountain(ctx, f, time) {
 }
 
 // Natural Pontão do Lago Sul Wooden Floating Pier Deck
-function drawBuoy(ctx, b) {
-  ctx.save();
-  const deckG = ctx.createLinearGradient(0, b.y, 0, b.y + b.h);
-  deckG.addColorStop(0, '#c7965c');
-  deckG.addColorStop(1, '#8c6135');
-  ctx.fillStyle = deckG;
-  ctx.beginPath();
-  ctx.roundRect(b.x, b.y, b.w, b.h - 2, 3);
-  ctx.fill();
-  // Wood plank joints
-  ctx.strokeStyle = 'rgba(66, 42, 20, 0.32)';
-  ctx.lineWidth = 1;
-  for (let px = b.x + 18; px < b.x + b.w - 6; px += 18) {
-    ctx.beginPath();
-    ctx.moveTo(px, b.y + 1);
-    ctx.lineTo(px, b.y + b.h - 3);
-    ctx.stroke();
-  }
-  // White marine pontoons underneath
-  ctx.fillStyle = '#e6ecef';
-  ctx.beginPath();
-  ctx.roundRect(b.x + 8, b.y + b.h - 5, 22, 7, 3);
-  ctx.roundRect(b.x + b.w - 30, b.y + b.h - 5, 22, 7, 3);
-  ctx.fill();
-  ctx.restore();
-}
-
 function drawWaterPool(ctx, w, pal, time, drawH = w.h) {
   ctx.save();
   const grad = ctx.createLinearGradient(0, w.y, 0, w.y + drawH);
@@ -1785,7 +1306,11 @@ function drawWaterPool(ctx, w, pal, time, drawH = w.h) {
 function drawBlossomCollectible(ctx, x, y, pink, time) {
   ctx.save();
   const bob = Math.sin(time * 3.2 + x * 0.04) * 3.8;
-  ctx.translate(x, y + bob);
+  const turn = Math.sin(time*2.7 + x*.025);
+  ctx.translate(x, y+bob);
+  ctx.scale(1-.42*turn*turn,1);
+  ctx.fillStyle=pink?'#a33764':'#b96b24';
+  dot(ctx,turn*4,2,12.5);
   ctx.rotate(Math.sin(time * 1.8 + x) * 0.14);
 
   // Pale rim and dark keyline keep pickups legible over patterned tiles.

@@ -1,3 +1,4 @@
+import {foreground, skylineOffset} from './depth.js?v=9';
 // Main game loop, camera, screen shake, floating score popups, hearts, timer, and HUD wiring
 
 import {
@@ -13,7 +14,7 @@ import {
   lerp,
 } from './physics.js?v=6';
 import { drawCharacter } from './characters.js?v=8';
-import { drawBrasiliaBackground, drawLevelWorld, drawPostcard } from './brasilia.js?v=7';
+import { drawBrasiliaBackground, drawLevelWorld, drawPostcard } from './brasilia.js?v=9';
 import { createLevel, getLevelCount, STAGE_META } from './levels.js?v=6';
 import { SoundEngine } from './audio.js?v=6';
 
@@ -350,14 +351,17 @@ class BrasiliaDuoGame {
     const cssH = Math.max(300, rect.height);
 
     // Responsive uniform scale:
-    // - Portrait phones: frame ~560px virtual width so characters & monuments feel big and vivid!
+    // - Portrait phones: frame the running lane and at least one landing ahead.
     // - Short landscape phones: frame ~540px virtual height so jump arcs are never clipped!
-    // - Desktop: crisp 1:1 scale!
+    // - Wider displays: keep the characters readable on large canvases.
     let scale = 1;
     if (cssW < cssH && cssW < 760) {
-      scale = clamp(cssW / 560, 0.62, 0.96);
+      scale = clamp(cssW / 515, 0.62, 1.08);
     } else if (cssW < 860 || cssH < 560) {
       scale = clamp(Math.min(cssW / 760, cssH / 560), 0.56, 0.95);
+    }
+    if(cssW >= 900 && cssH >= 600) {
+      scale = clamp(Math.min(cssW / 920, cssH / 575),1,1.42);
     }
     this.worldScale = scale;
     this.viewW = cssW / scale;
@@ -1028,14 +1032,14 @@ class BrasiliaDuoGame {
     const groundScreenY = (this.level.groundY || 560) - renderCamY;
     const worldBottom = Math.ceil(renderCamY + h + 80);
 
-    // 2. Brasília Sky, Sun, Clouds & Ground-Aligned Horizon (exact match with world groundY!)
-    drawBrasiliaBackground(ctx, w, h, renderCamX, groundScreenY, this.level, this.level.time);
+    // Match the projected far edge, including wide screens and camera lifts.
+    drawBrasiliaBackground(ctx, w, h, renderCamX, groundScreenY - skylineOffset(w), this.level, this.level.time, true);
 
     // 3. World space camera transform
     ctx.save();
     ctx.translate(-renderCamX, -renderCamY);
 
-    drawLevelWorld(ctx, this.level, this.level.time, worldBottom);
+    drawLevelWorld(ctx, this.level, this.level.time, worldBottom, Object.values(this.chars));
 
     if (this.state === 'playing' && this.level.hints) {
       for (const hint of this.level.hints) {
@@ -1057,6 +1061,8 @@ class BrasiliaDuoGame {
     this.particles.drawWorld(ctx);
 
     ctx.restore();
+
+    foreground(ctx,renderCamX,groundScreenY,w,h,this.level.time,this.level.theme);
 
     // 3. Ambient foreground drifting Ipê petals
     this.particles.drawScreenPetals(ctx);
