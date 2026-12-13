@@ -12,7 +12,7 @@ import {
   clamp,
   lerp,
 } from './physics.js?v=6';
-import { drawCharacter } from './characters.js?v=6';
+import { drawCharacter } from './characters.js?v=8';
 import { drawBrasiliaBackground, drawLevelWorld, drawPostcard } from './brasilia.js?v=7';
 import { createLevel, getLevelCount, STAGE_META } from './levels.js?v=6';
 import { SoundEngine } from './audio.js?v=6';

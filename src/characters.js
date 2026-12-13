@@ -1,3 +1,4 @@
+import { drawSheetCharacter } from "./poses.js?v=8";
 // High-craft storybook Canvas 2D character renderer
 // Faithfully modeled after both uploaded character style sheets:
 // - The Little Girl: choppy layered dark brown bob, butter-cream strapped pleated sundress, barefoot, vintage red tricycle
@@ -34,7 +35,7 @@ export function drawCharacter(ctx, char, isLeader, time) {
     ctx.ellipse(cx, footY + 1.5, 24 * pulse, 6.2 * pulse, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    const arrowY = char.y - 30 + Math.sin(time * 6) * 3.2;
+    const arrowY = char.y - 45 + Math.sin(time * 6) * 3.2;
     ctx.fillStyle = char.id === 'girl' ? '#f5b82e' : '#3a9ca6';
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2.2;
@@ -50,6 +51,11 @@ export function drawCharacter(ctx, char, isLeader, time) {
 
   // Transform around feet — 1.28x visual storybook scale for rich readable detail on desktop & mobile!
   ctx.translate(cx, footY);
+  if (drawSheetCharacter(ctx, char, time)) {
+    ctx.restore();
+    return;
+  }
+  // Use the vector animation while the sheets load or if a download fails.
   const speedRatio = Math.min(1, Math.abs(char.vx) / 310);
   const lean = (char.vx / 340) * 0.1;
   ctx.rotate(lean);
