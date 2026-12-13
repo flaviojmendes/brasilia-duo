@@ -86,8 +86,8 @@ export function promenade(cam,time,tree) {
   ctx.save();
   for(const z of [960,675]){
     ctx.globalAlpha=1;
-    const start=Math.floor(a/185)*185;
-    for(let x=start;x<b;x+=185){
+    const start=Math.floor(a/320)*320;
+    for(let x=start;x<b;x+=320){
       const u=project(x,y,z)[0];
       if(u<cam.left-140 || u>cam.right+140) continue;
       const h=65+noise(x)*99;
@@ -96,28 +96,15 @@ export function promenade(cam,time,tree) {
         for(let i=9;i<h-8;i+=18) box(x+3,y-h+i,z-4,145,7,5,'#cbdadc','#437893','#60859b');
       }
       plane(z,()=>{ctx.fillStyle="#23596155";ctx.beginPath();ctx.ellipse(x+27,y,65,10,0,0,tau);ctx.fill();});
-      plane(z,()=>tree(x+40,y,.52+noise(x+z)*.48));
+      if(z===675) plane(z,()=>tree(x+40,y,.52+noise(x+z)*.48));
     }
   }
   ctx.restore();
   const haze=warm?'255,202,157':'197,234,244';
-  ctx.fillStyle=gradient(ctx,top-125,top+93,'rgba('+haze+',0)','rgba('+haze+',.47)','rgba('+haze+',.3)');
+  ctx.fillStyle=gradient(ctx,top-125,top+93,'rgba('+haze+',0)','rgba('+haze+',.67)','rgba('+haze+',.54)');
   ctx.fillRect(cam.left,top-125,cam.right-cam.left,218);
-  const road = (z,d,c)=>face(c,[a,y,z],[b,y,z],[b,y,z+d],[a,y,z+d]);
-  road(342,172,warm?'#ab7572':'#7798a2');
-  road(342,10,'#f6dda9');
-  road(502,12,'#fff1c8');
-  for(let x=Math.floor(a/110)*110;x<b;x+=110)
-    face('#ffe8bc',[x,y,420],[x+52,y,420],[x+52,y,427],[x,y,427]);
-  road(152,72,warm?'#db9964':'#cbd488');
-  for(let x=Math.floor(a/122)*122;x<b;x+=122){
-    const u=project(x,y,278)[0];
-    if(u<cam.left-90||u>cam.right+90)continue;
-    plane(278,()=>{
-      ctx.fillStyle="#24614766";ctx.beginPath();ctx.ellipse(x-9,y,33,5,0,0,tau);ctx.fill();
-      tree(x,y,.23+.24*noise(x));
-    });
-  }
+  // A quiet park strip separates the city from the playable lane.
+  face(warm?'#efd092':'#bcd890',[a,y,325],[b,y,325],[b,y,385],[a,y,385]);
 }
 
 function flowers(cam,x,y,z,seed) {
@@ -152,13 +139,14 @@ export function deck(cam,s,bottom,kind='solid') {
   const h=solid?Math.max(1,bottom-Math.min(y0,y1)):s.h||14;
   const side=start>cx?start:end;
   const low=(x,z)=>[x,solid?bottom:s.y+h,z];
-  if(!s.slope)face(grass?'#723647':wood?'#793a26':'#536783',at(side,near),at(side,far),low(side,far),low(side,near));
+  if(!s.slope && !(side===start ? s.joinLeft : s.joinRight))face(grass?'#723647':wood?'#793a26':'#536783',at(side,near),at(side,far),low(side,far),low(side,near));
   const surface=grass?['#91453c','#bf613b','#6c3541','#382b45']:wood?['#c4773e','#804124']:['#7c95aa','#bcc9cd','#7694ac','#455779'];
   face(gradient(ctx,Math.min(v,t),Math.min(v,t)+Math.min(h,320),...surface),
     at(start,near),at(end,near),low(end,near),low(start,near));
   if(grass){
     ctx.save();
     ctx.beginPath();ctx.rect(u,v,r-u,bottom-v+50);ctx.clip();
+    ctx.globalAlpha=.4;
     for(let row=0;row<5;row++){
       for(let x=u-38+row%2*34;x<r;x+=66){
         const k=Math.round((x-u)*3)+row*8;
@@ -198,10 +186,10 @@ export function deck(cam,s,bottom,kind='solid') {
   top(gradient(ctx,project(...at(start,far))[1],v,...colors),start,end,near,far);
   if(grass){
     top('#e6df8755',start,end,-20,47);
-    for(let x=start+9,i=0;x<end-8;x+=19,i++){
+    for(let x=start+9,i=0;x<end-8;x+=58,i++){
       const z=60+noise(i*2)*65;
       flowers(cam,x,y0,z,i);
-      if(i%2===0)flowers(cam,x,y0,near+3,i);
+
       const [px,py]=project(x,y0,noise(i*7)*38);
       ctx.fillStyle=i%3?'#ffffa982':'#589b4788';
       ctx.beginPath();ctx.ellipse(px,py,3+noise(i)*7,1.3,0,0,tau);ctx.fill();
@@ -316,8 +304,8 @@ export function foreground(ctx,camX,ground,width,height,time,theme) {
   const offset=camX*1.38;
   const colors=theme==='sunset'?['#322947','#5a3f67','#99506e']:['#113948','#195859','#368268'];
   ctx.save();
-  for(let i=Math.floor(offset/185);i*185<offset+width+140;i++){
-    const x=i*185-offset+noise(i)*57;
+  for(let i=Math.floor(offset/360);i*360<offset+width+140;i++){
+    const x=i*360-offset+noise(i)*57;
     const h=51+noise(i*8)*67;
     for(let j=0;j<9;j++){
       ctx.save();

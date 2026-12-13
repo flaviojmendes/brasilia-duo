@@ -458,7 +458,9 @@ export function stepCharacterPhysics(char, input, level, dt, particles, audio, p
   }
 
   // Variable jump height (release jump early for short hop)
-  if (!input.jumpHeld && char.vy < -220) {
+  // Only player jumps are shortened by releasing the button.
+  if (char.vy >= 0) char.springLaunch = false;
+  if (!input.jumpHeld && !char.springLaunch && char.vy < -220) {
     char.vy *= Math.pow(0.08, dt);
   }
 
@@ -698,12 +700,15 @@ export function stepCharacterPhysics(char, input, level, dt, particles, audio, p
   for (const tr of level.trampolines) {
     if (
       char.vy >= 0 &&
-      char.x + char.w > tr.x &&
-      char.x < tr.x + tr.w &&
-      prevBottom <= tr.y + 18 &&
+      char.x + char.w * 0.5 > tr.x + 14 &&
+      char.x + char.w * 0.5 < tr.x + tr.w &&
+      prevBottom <= tr.y + 20 &&
       char.y + char.h >= tr.y
     ) {
       char.y = tr.y - char.h;
+      char.springLaunch = true;
+      char.groundRef = null;
+      char.coyoteTimer = 0;
       char.vy = -(tr.power || 820);
       char.onGround = false;
       char.scaleX = 0.72;
@@ -726,6 +731,7 @@ export function stepCharacterPhysics(char, input, level, dt, particles, audio, p
       char.y + char.h >= cap.y
     ) {
       char.y = cap.y - char.h;
+      char.springLaunch = true;
       char.vy = -(cap.power || 740);
       char.onGround = false;
       char.scaleX = 0.74;

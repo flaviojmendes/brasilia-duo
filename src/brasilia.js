@@ -1,4 +1,4 @@
-import {makeCamera, promenade, deck, monument, shadow, actorShadow, bridge} from './depth.js?v=9';
+import {makeCamera, promenade, deck, monument, shadow, actorShadow, bridge} from './depth.js?v=10';
 // Realistic, painterly architectural rendering of Brasília, Brazil
 // Natural Planalto Central light, exposed white concrete (concreto aparente),
 // Pedra Portuguesa paving, Oscar Niemeyer monuments, Athos Bulcão tiles, and real Cerrado flora
@@ -816,6 +816,9 @@ export function drawLevelWorld(ctx, level, time, worldBottom = 900, actors = [])
     });
   }
 
+  // Atmospheric perspective keeps the silhouettes behind the route.
+  ctx.fillStyle = level.theme === 'sunset' ? '#ffd5b021' : '#fff8e83b';
+  ctx.fillRect(left, gY - 500, right - left, 500);
   const visible = s=>s.x+s.w>=left-150 && s.x<=right+150;
   // Paint from the low surfaces to high ones so a raised path hides its base.
   for(const s of level.solids.filter(visible).sort((a,b)=>b.y-a.y || Number(!!a.slope)-Number(!!b.slope))){
@@ -1228,12 +1231,22 @@ function drawTrampoline(ctx, tr) {
   ctx.stroke();
 
   // Warm timber + terracotta rubberized park deck pad
-  ctx.fillStyle = '#b5563c';
+  ctx.fillStyle = '#ea582f';
   ctx.beginPath();
   ctx.roundRect(tr.x, tr.y + squash, tr.w, 8, 4);
   ctx.fill();
   ctx.fillStyle = '#f2e8d5';
-  ctx.fillRect(tr.x + 10, tr.y + 2 + squash, tr.w - 20, 2.5);
+  ctx.fillRect(tr.x + 5, tr.y + 2 + squash, tr.w - 10, 2);
+  ctx.strokeStyle = '#fff6cb';
+  ctx.lineWidth = 3;
+  for (const offset of [-20, 0, 20]) {
+    const x = tr.x + tr.w / 2 + offset;
+    ctx.beginPath();
+    ctx.moveTo(x - 6, tr.y - 5);
+    ctx.lineTo(x, tr.y - 11);
+    ctx.lineTo(x + 6, tr.y - 5);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 

@@ -1,4 +1,4 @@
-import {foreground, skylineOffset} from './depth.js?v=9';
+import {foreground, skylineOffset} from './depth.js?v=10';
 // Main game loop, camera, screen shake, floating score popups, hearts, timer, and HUD wiring
 
 import {
@@ -12,13 +12,13 @@ import {
   aabb,
   clamp,
   lerp,
-} from './physics.js?v=6';
+} from './physics.js?v=10';
 import { drawCharacter } from './characters.js?v=8';
-import { drawBrasiliaBackground, drawLevelWorld, drawPostcard } from './brasilia.js?v=9';
-import { createLevel, getLevelCount, STAGE_META } from './levels.js?v=6';
+import { drawBrasiliaBackground, drawLevelWorld, drawPostcard } from './brasilia.js?v=10';
+import { createLevel, getLevelCount, STAGE_META } from './levels.js?v=10';
 import { SoundEngine } from './audio.js?v=6';
 
-const STORAGE_KEY = 'brasilia_duo_records_v1';
+const STORAGE_KEY = 'brasilia_duo_records_v2';
 
 function formatTime(sec) {
   const s = Math.max(0, sec);
@@ -71,7 +71,7 @@ class ParticleSystem {
         : level.theme === 'midday'
           ? ['#c47ae8', '#9c4cc2']
           : ['#ffd426', '#ffe875'];
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < 9; i++) {
       this.petals.push({
         x: Math.random() * 1400,
         y: Math.random() * 720,
@@ -901,7 +901,7 @@ class BrasiliaDuoGame {
               this.stageCollectionScore += pts;
               this.audio.playCollectBlossom(this.blossomCombo++);
               this.comboTimer = 2.6;
-              this.particles.spawnSparkles(col.x, col.y, col.pink ? '#ff8ec6' : '#ffe042', 12);
+              this.particles.spawnSparkles(col.x, col.y, col.pink ? '#ff8ec6' : '#ffe042', 5);
               this.particles.spawnPopup(col.x, col.y - 14, `+${pts}`, '#ffe770');
             } else {
               this.collectedSnacks += 1;
@@ -1041,18 +1041,6 @@ class BrasiliaDuoGame {
 
     drawLevelWorld(ctx, this.level, this.level.time, worldBottom, Object.values(this.chars));
 
-    if (this.state === 'playing' && this.level.hints) {
-      for (const hint of this.level.hints) {
-        const screenX = hint.x - renderCamX;
-        if (screenX > 0 && screenX < w) {
-          ctx.save();
-          ctx.globalAlpha = Math.min(1,screenX/100,(w-screenX)/100);
-          drawWorldHint(ctx, hint.x, hint.y, hint.text);
-          ctx.restore();
-        }
-      }
-    }
-
     const follower = this.chars[this.activeId === 'girl' ? 'boy' : 'girl'];
     const leader = this.chars[this.activeId];
     drawCharacter(ctx, follower, false, this.level.time);
@@ -1081,28 +1069,6 @@ class BrasiliaDuoGame {
     this._render();
     requestAnimationFrame((t) => this._loop(t));
   }
-}
-
-function drawWorldHint(ctx, x, y, text) {
-  ctx.save();
-  ctx.font = '600 11.5px "Nunito", system-ui, sans-serif';
-  const metrics = ctx.measureText(text);
-  const padX = 12;
-  const bw = metrics.width + padX * 2;
-  x = Math.max(x, bw / 2 + 10);
-  const bh = 24;
-  ctx.fillStyle = 'rgba(28, 40, 54, 0.72)';
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(x - bw * 0.5, y - bh * 0.5, bw, bh, 6);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#f5f4f0';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, x, y + 0.5);
-  ctx.restore();
 }
 
 window.brasiliaGame = new BrasiliaDuoGame();

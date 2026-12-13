@@ -288,7 +288,9 @@ html, body {
   transform: translateY(-1px);
 }
 
+@keyframes fade-controls { to { opacity: 0; } }
 .hud-footer-hint {
+  animation: fade-controls .55s 5s forwards;
   align-self: center;
   background: rgba(59, 39, 30, 0.62);
   color: #fff8eb;
