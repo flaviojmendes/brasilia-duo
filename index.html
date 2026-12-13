@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <div id="game-shell">
@@ -45,11 +45,19 @@
           <div class="hud-pill hud-stats-pill">
             <span id="hud-hearts" class="hearts-row" title="Duo Hearts"><span class="heart-full">❤</span><span class="heart-full">❤</span><span class="heart-full">❤</span></span>
             <span class="counter-chip" title="Stage Time">⏱ <span id="hud-timer">00:00.0</span></span>
-            <span class="counter-chip score-chip" title="Total Score">🏆 <span id="hud-score">0</span></span>
-            <span class="counter-chip hide-xs" title="Ipê Blossoms">🌼 <span id="hud-blossoms">0/10</span></span>
-            <span class="counter-chip hide-xs" title="Picnic Snacks">🍉 <span id="hud-snacks">0/2</span></span>
+            <span class="counter-chip score-chip" title="Total Score">★ <span id="hud-score">0</span></span>
+            <span class="counter-chip hide-xs" title="Ipê Blossoms">✿ <span id="hud-blossoms">0/10</span></span>
+            <span class="counter-chip hide-xs" title="Picnic Snacks">◆ <span id="hud-snacks">0/2</span></span>
           </div>
-          <button id="btn-mute" class="icon-btn" title="Mute Sound">🔊</button>
+          <button id="btn-mute" class="icon-btn" title="Mute Sound" aria-pressed="false" aria-label="Mute sound">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 8H7L13 3V21L7 16H2Z"/>
+              <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path class="sound" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/>
+                <path class="silent" d="M16 9L22 15M22 9L16 15"/>
+              </g>
+            </svg>
+          </button>
           <button id="btn-restart" class="icon-btn" title="Restart Stage (R)">↺</button>
           <button id="btn-menu" class="icon-btn" title="Character & Stage Menu">☰</button>
         </div>
@@ -77,14 +85,10 @@
 
     <!-- Character & Stage Selection Overlay -->
     <div id="select-overlay" class="overlay">
-      <div class="modal-card">
-        <div class="azulejo-strip"></div>
-        <span class="game-kicker">Brasília · Plano Piloto · Brazil</span>
-        <h1 class="game-title">Brasília Duo</h1>
-        <p class="game-tagline">
-          Choose who leads the adventure! The two friends are <strong>always together</strong> — whoever you control, the other follows right beside you across Brasília's iconic landmarks. Switch anytime!
-        </p>
-
+      <header class="postcard">
+        <h1 class="game-title">Brasília <span>Duo</span></h1>
+      </header>
+      <div class="departures">
         <div class="stage-picker" role="group" aria-label="Choose Brasília stage">
           <button class="stage-pill active" data-stage="0">1. Esplanada &amp; Catedral</button>
           <button class="stage-pill" data-stage="1">2. Congresso Nacional</button>
@@ -93,6 +97,7 @@
           <button class="stage-pill" data-stage="4">5. Ponte JK &amp; Alvorada</button>
         </div>
 
+        <p class="game-tagline">Choose your leader. Switch anytime!</p>
         <div class="char-grid">
           <button id="pick-girl" class="char-card girl-card" type="button">
             <div class="char-portrait-wrap">
@@ -100,12 +105,7 @@
             </div>
             <div class="char-info">
               <h2>The Little Girl</h2>
-              <p class="char-role">Nimble explorer in her sunny cream dress. Fast, bouncy &amp; fearless!</p>
-              <ul class="trait-list">
-                <li>🚲 <strong>Red Tricycle Zoom</strong> (Shift / X)</li>
-                <li>✨ Higher nimble jump &amp; quick sprint</li>
-                <li>🍉 Loves finding watermelon snacks</li>
-              </ul>
+              <p class="char-role">Zoom on a red tricycle and jump higher.</p>
               <span class="play-cta">Play as Girl →</span>
             </div>
           </button>
@@ -116,12 +116,7 @@
             </div>
             <div class="char-info">
               <h2>The Little Boy</h2>
-              <p class="char-role">Curious adventurer in his teal jacket, never without his blue axolotl plush!</p>
-              <ul class="trait-list">
-                <li>🐾 <strong>Axolotl Squad</strong> (Shift / X) — summons helper axolotls vs enemies!</li>
-                <li>🧱 Extra sturdy when pushing stone blocks</li>
-                <li>🍣 Loves finding sushi snacks</li>
-              </ul>
+              <p class="char-role">Summon axolotls and push heavy blocks.</p>
               <span class="play-cta">Play as Boy →</span>
             </div>
           </button>
@@ -132,7 +127,7 @@
           <span><kbd>Space</kbd> / <kbd>↑</kbd> Jump</span>
           <span><kbd>Shift</kbd> / <kbd>X</kbd> Special</span>
           <span><kbd>Tab</kbd> / <kbd>E</kbd> Switch Partner</span>
-          <span>🤝 Jump on partner for a <strong>Team Boost!</strong></span>
+          <span>Jump on partner for a <strong>Team Boost!</strong></span>
         </div>
       </div>
     </div>
@@ -157,6 +152,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/game.js?v=6"></script>
+  <script type="module" src="./src/game.js?v=7"></script>
 </body>
 </html>

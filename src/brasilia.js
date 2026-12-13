@@ -4,9 +4,9 @@
 
 const PALETTES = {
   morning: {
-    skyTop: '#2468b0',
-    skyMid: '#6baee0',
-    skyHaze: '#dceaf2',
+    skyTop: '#1056ae',
+    skyMid: '#4cbde7',
+    skyHaze: '#b1eeef',
     skyLow: '#f6ead4',
     sunColor: '#fff9e0',
     sunGlow: 'rgba(255, 240, 186, 0.32)',
@@ -18,9 +18,9 @@ const PALETTES = {
     midCityTint: '#cedbe2',
     waterTop: '#3e8bb3',
     waterBot: '#215475',
-    ipeColor: '#e8b617',
-    ipeLight: '#fad95a',
-    ipeShade: '#b88609',
+    ipeColor: '#ffa51b',
+    ipeLight: '#ffde46',
+    ipeShade: '#ce6323',
   },
   afternoon: {
     skyTop: '#1f5a9e',
@@ -129,16 +129,16 @@ export function drawBrasiliaBackground(ctx, viewW, viewH, camX, groundScreenY, l
 
   ctx.fillStyle = pal.sunColor;
   ctx.beginPath();
-  ctx.arc(sx, sy, 22, 0, Math.PI * 2);
+  ctx.arc(sx, sy, 31, 0, Math.PI * 2);
   ctx.fill();
 
   // 2. Layered Planalto cumulus clouds (upper & mid-horizon Brasília sky depth!)
   const cloudBandTop = Math.max(40, horizonY * 0.14);
   const cloudBandSpan = Math.max(80, horizonY * 0.56);
   for (let i = 0; i < 8; i++) {
-    const baseW = 140 + (i % 3) * 60;
+    const baseW = 158 + (i % 3) * 85;
     const speed = 3.5 + (i % 3) * 1.1;
-    const cx = ((i * 250 - camX * (0.035 + (i % 2) * 0.015) + time * speed) % (viewW + 340)) - 150;
+    const cx = ((i * (viewW + 340) / 8 + viewW + 340 - camX * (0.035 + (i % 2) * 0.015) + time * speed) % (viewW + 340)) - 150;
     const cy = cloudBandTop + (((i * 29 + 11) % 100) / 100) * cloudBandSpan;
     drawRealisticCloud(ctx, cx, cy, baseW, pal);
   }
@@ -157,20 +157,7 @@ export function drawBrasiliaBackground(ctx, viewW, viewH, camX, groundScreenY, l
     ctx.stroke();
   }
 
-  // 3. Seamless Ground-Plane Aligned Horizon (ZERO misalignment, ZERO duplicate hero landmarks!)
-  // Gentle distant Planalto Central Cerrado treeline sitting RIGHT on horizonY
-  ctx.fillStyle = pal.horizonTint;
-  ctx.globalAlpha = 0.55;
-  ctx.beginPath();
-  ctx.moveTo(0, horizonY + 4);
-  for (let x = 0; x <= viewW + 40; x += 36) {
-    const ridge = 5 + Math.sin((x + camX * 0.12) * 0.018) * 5 + Math.cos((x + camX * 0.12) * 0.045) * 3;
-    ctx.lineTo(x, horizonY - ridge);
-  }
-  ctx.lineTo(viewW, horizonY + 4);
-  ctx.closePath();
-  ctx.fill();
-  ctx.globalAlpha = 1;
+  drawLandscape(ctx, viewW, horizonY, camX, level.theme);
 
   // Stage-specific non-repeating atmospheric distant context resting strictly on horizonY
   const pxSlow = -camX * 0.18;
@@ -198,7 +185,7 @@ export function drawBrasiliaBackground(ctx, viewW, viewH, camX, groundScreenY, l
   } else {
     // Subtle distant Esplanada / Cerrado atmospheric backdrop resting flush on horizonY
     ctx.save();
-    ctx.globalAlpha = 0.42;
+    ctx.globalAlpha = 0.82;
     if (level.theme === 'morning') {
       // Far subtle horizontal ministry blocks across the Esplanada (no duplicate Museu or Catedral!)
       drawEsplanadaMinisterios(ctx, pxSlow + 140, horizonY + 2, 4);
@@ -234,19 +221,97 @@ export function drawBrasiliaBackground(ctx, viewW, viewH, camX, groundScreenY, l
   }
 }
 
+// Tile the distant hills and woodland independently of world geometry.
+const scenery = new Map();
+function cachedArt(key, width, height, paint) {
+  if (!scenery.has(key)) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width * 2;
+    canvas.height = height * 2;
+    const brush = canvas.getContext('2d');
+    brush.scale(2, 2);
+    paint(brush);
+    scenery.set(key, canvas);
+  }
+  return scenery.get(key);
+}
+
+function dot(c, x, y, r) {
+  c.beginPath();
+  c.arc(x, y, r, 0, Math.PI * 2);
+  c.fill();
+}
+
+function drawLandscape(ctx, width, y, camera, theme) {
+  const tones = {
+    morning: ['#9ec9da','#6aafba','#357e81','#6cae83'],
+    afternoon: ['#abbfd3','#779ab2','#326e78','#80a783'],
+    midday: ['#96d0d5','#62b2ac','#237968','#72b766'],
+    golden: ['#dd9993','#ab7886','#585579','#9f7476'],
+    sunset: ['#ce7783','#975979','#493d68','#754865'],
+  }[theme];
+  for (let layer = 0; layer < 2; layer++) {
+    const tile = cachedArt(theme + layer, 960, 160, c => {
+      const ridge = x => 65 + layer * 45 + 17 * Math.sin(x*Math.PI/240 + layer*3)
+        + 7*Math.cos(x*Math.PI/96) + 3*Math.sin(x*Math.PI/32);
+      c.fillStyle = tones[layer];
+      c.beginPath();
+      c.moveTo(0,160);
+      for (let x = 0; x <= 960; x += 4) c.lineTo(x,ridge(x));
+      c.lineTo(960,160);
+      c.fill();
+      if (!layer) return;
+      for (let i = -4; i < 84; i++) {
+        const x = i * 12;
+        const h = 132 + Math.sin(x * Math.PI/120)*9;
+        c.fillStyle = tones[2];
+        dot(c,x,h,18 + 7*Math.cos(i*Math.PI/4));
+      }
+      for (let i = -4; i < 84; i++) {
+        const x = i * 12;
+        const h = 132 + Math.sin(x * Math.PI/120)*9;
+        c.fillStyle = tones[3];
+        dot(c,x+3,h+7,15 + 5*Math.sin(i*Math.PI/2));
+      }
+      c.fillRect(0,150,960,10);
+    });
+    const offset = Math.round(camera * (layer ? .14 : .07)) % 960;
+    for (let x = -offset; x < width; x += 960) ctx.drawImage(tile,x,y-160,960,160);
+  }
+}
+
 function drawRealisticCloud(ctx, x, y, w, pal) {
-  // Cool shadowed underside
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(w/240,w/240);
+  const cloud = new Path2D('M-120 4 Q-115 -7 -88 -7 Q-83 -29 -56 -22 C-46 -69 12 -74 26 -38 Q58 -47 68 -17 Q96 -19 101 -4 L124 2 Q50 16 -120 4');
+  const g = ctx.createLinearGradient(0,-62,0,10);
+  g.addColorStop(0,pal.sunColor);
+  g.addColorStop(.48,pal.cloudLight);
+  g.addColorStop(1,pal.cloudShade);
+  ctx.fillStyle = g;
+  ctx.fill(cloud);
   ctx.fillStyle = pal.cloudShade;
-  ctx.beginPath();
-  ctx.ellipse(x, y + 5, w * 0.41, w * 0.09, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // Sunlit cumulus domes
+  ctx.globalAlpha = .55;
+  ctx.fill(new Path2D('M-90 1 Q-74 -13 -50 -9 Q-30 -38 3 -21 Q36 -33 46 -11 Q70 -13 80 0 Z'));
   ctx.fillStyle = pal.cloudLight;
-  ctx.beginPath();
-  ctx.ellipse(x, y, w * 0.38, w * 0.11, 0, 0, Math.PI * 2);
-  ctx.ellipse(x - w * 0.19, y - 5, w * 0.22, w * 0.13, 0, 0, Math.PI * 2);
-  ctx.ellipse(x + w * 0.17, y - 7, w * 0.25, w * 0.14, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillRect(-75,14,72,1.8);
+  ctx.fillRect(32,10,64,1.4);
+  ctx.restore();
+}
+
+export function drawPostcard(ctx, width, height, level) {
+  const { theme, time } = level;
+  const pal = PALETTES[theme];
+  const scale = Math.min(width/510, height/385, 1.65);
+  drawBrasiliaBackground(ctx,width,height,0,height,level,time);
+  const landmark = { morning: drawAuthenticCatedral, afternoon: drawAuthenticCongresso,
+    midday: drawFoguetinhoParque, golden: drawIgrejinhaFatima, sunset: drawAuthenticPalacioAlvorada }[theme];
+  landmark(ctx,width/2,height,scale,time);
+  for (const side of [-1,1]) {
+    drawIpeTree(ctx,width*(.5+side*.44),height,scale*1.52,pal,time+side);
+    drawIpeTree(ctx,width*(.5+side*.334),height,scale*.86,pal,time+side);
+  }
 }
 
 // ============================================================================
@@ -987,7 +1052,11 @@ export function drawLevelWorld(ctx, level, time, worldBottom = 900) {
   const gY = level.groundY || 560;
 
   // 1. Background flora, murals, authentic streetlamps, green signs, and hero monuments
+  const transform = ctx.getTransform();
+  const left = -transform.e / transform.a;
+  const right = left + ctx.canvas.width / transform.a;
   for (const dec of level.decorations) {
+    if (dec.x < left - 500 || dec.x > right + 500) continue;
     if (dec.type === 'ipe') {
       drawIpeTree(ctx, dec.x, dec.y, dec.scale || 1, dec.pink ? PALETTES.sunset : pal, time + dec.x * 0.01);
     } else if (dec.type === 'buriti') {
@@ -998,6 +1067,8 @@ export function drawLevelWorld(ctx, level, time, worldBottom = 900) {
       drawBrasiliaGreenSign(ctx, dec.x, dec.y, dec.topText, dec.subText);
     } else if (dec.type === 'mural') {
       drawAthosBulcaoMural(ctx, dec.x, dec.y, dec.w, dec.h, dec.seed || 1);
+      ctx.fillStyle = '#b7dae581';
+      ctx.fillRect(dec.x, dec.y, dec.w, dec.h);
     } else if (dec.type === 'landmark') {
       if (dec.kind === 'catedral') drawAuthenticCatedral(ctx, dec.x, dec.y, dec.scale || 1, time);
       else if (dec.kind === 'museu') drawMuseuNacional(ctx, dec.x, dec.y, dec.scale || 1);
@@ -1013,6 +1084,7 @@ export function drawLevelWorld(ctx, level, time, worldBottom = 900) {
 
   // 2. Solid platforms & Oscar Niemeyer concrete ramps — extend foundations cleanly to worldBottom!
   for (const s of level.solids) {
+    if (s.x + s.w < left || s.x > right) continue;
     if (s.slope) {
       drawModernistRamp(ctx, s, worldBottom);
     } else {
@@ -1067,7 +1139,7 @@ export function drawLevelWorld(ctx, level, time, worldBottom = 900) {
 
   // 12. Collectibles (natural fallen Ipê Blossoms & Watermelon / Sushi Snacks)
   for (const col of level.collectibles) {
-    if (col.collected) continue;
+    if (col.collected || col.x < left - 32 || col.x > right + 32) continue;
     if (col.type === 'blossom') drawBlossomCollectible(ctx, col.x, col.y, col.pink, time);
     else if (col.type === 'watermelon') drawWatermelonCollectible(ctx, col.x, col.y, time);
     else if (col.type === 'sushi') drawSushiCollectible(ctx, col.x, col.y, time);
@@ -1169,28 +1241,47 @@ function drawModernistPlatform(ctx, s, drawH = s.h) {
   const h = drawH;
 
   if (style === 'grass') {
-    const soilG = ctx.createLinearGradient(0, s.y + 12, 0, s.y + h);
-    soilG.addColorStop(0, '#a64d32');
-    soilG.addColorStop(0.35, '#8c3c24');
-    soilG.addColorStop(1, '#5c2414');
-    ctx.fillStyle = soilG;
-    ctx.fillRect(s.x, s.y + 10, s.w, h - 10);
-
-    ctx.fillStyle = 'rgba(220, 145, 105, 0.14)';
-    for (let px = s.x + 14; px < s.x + s.w - 10; px += 38) {
-      ctx.fillRect(px, s.y + 26 + ((px * 7) % 28), 10, 4);
-    }
-
-    const grassG = ctx.createLinearGradient(0, s.y, 0, s.y + 15);
-    grassG.addColorStop(0, '#78ab57');
-    grassG.addColorStop(0.55, '#598c44');
-    grassG.addColorStop(1, '#436e34');
-    ctx.fillStyle = grassG;
-    ctx.fillRect(s.x, s.y, s.w, 14);
-    ctx.fillStyle = '#8abf67';
-    for (let gx = s.x + 6; gx < s.x + s.w - 6; gx += 18) {
-      ctx.fillRect(gx, s.y - 1.5, 6, 3);
-    }
+    ctx.translate(s.x,s.y);
+    ctx.beginPath();
+    ctx.rect(0,-8,s.w,h+8);
+    ctx.clip();
+    const soil = ctx.createLinearGradient(0,0,0,Math.max(165,h));
+    soil.addColorStop(0,'#a34430');
+    soil.addColorStop(.22,'#cd6841');
+    soil.addColorStop(.64,'#894035');
+    soil.addColorStop(1,'#48283a');
+    ctx.fillStyle = soil;
+    ctx.fillRect(0,0,s.w,h);
+    const turf = cachedArt('turf',320,264,c => {
+      for (let i=0; i<90; i++) {
+        const x = (i*119)%320;
+        const y = 30 + (i*67)%232;
+        c.fillStyle = i%2 ? '#ffb56944' : '#581f3336';
+        c.beginPath();
+        c.ellipse(x,y,3+i%9,1+i%4,i%5*.19-.4,0,Math.PI*2);
+        c.fill();
+      }
+      for (const [y,color] of [[24,'#692e35'],[20,'#20654f'],[14,'#5eac44'],[9,'#a9de53']]) {
+        c.fillStyle = color;
+        c.fillRect(0,8,320,y-8);
+        for (let x=0; x<320; x+=8) dot(c,x+4,y,4+Math.sin(x*.45+y)*2);
+      }
+      c.fillStyle = '#d4f97e';
+      c.fillRect(0,8,320,2);
+      for (let x=6; x<315; x+=17) {
+        c.fillStyle = x%3 ? '#84ca45' : '#bded62';
+        c.beginPath();
+        c.moveTo(x-3,11);
+        c.lineTo(x-6,4+3*Math.sin(x));
+        c.lineTo(x,8);
+        c.lineTo(x+4,2);
+        c.lineTo(x+3,11);
+        c.fill();
+      }
+    });
+    for (let x=0; x<s.w; x+=320) ctx.drawImage(turf,x,-8,320,264);
+    ctx.restore();
+    return;
   } else if (style === 'azulejo') {
     // Authentic Athos Bulcão glazed ceramic wall band (max ~136px) mounted on calm exposed concrete plinth!
     const tileH = Math.min(h, 136);
@@ -1234,8 +1325,8 @@ function drawModernistPlatform(ctx, s, drawH = s.h) {
   } else {
     const concG = ctx.createLinearGradient(0, s.y, 0, s.y + h);
     concG.addColorStop(0, '#eae6dd');
-    concG.addColorStop(0.2, '#d9d3c6');
-    concG.addColorStop(1, '#9e978a');
+    concG.addColorStop(0.2, '#c2d4dc');
+    concG.addColorStop(1, '#637697');
     ctx.fillStyle = concG;
     ctx.fillRect(s.x, s.y, s.w, h);
 
@@ -1246,6 +1337,8 @@ function drawModernistPlatform(ctx, s, drawH = s.h) {
       ctx.fillRect(px, s.y + 6, 7, 2.5);
     }
 
+    ctx.fillStyle = '#35456a44';
+    ctx.fillRect(s.x, s.y+9, s.w, 6);
     ctx.strokeStyle = 'rgba(110, 105, 96, 0.2)';
     ctx.lineWidth = 1;
     for (let jx = s.x + 68; jx < s.x + s.w; jx += 68) {
@@ -1280,8 +1373,8 @@ function drawModernistRamp(ctx, s, worldBottom = s.y + s.h + 200) {
   ctx.closePath();
   const rampG = ctx.createLinearGradient(0, s.y, 0, botY);
   rampG.addColorStop(0, '#f2efe8');
-  rampG.addColorStop(0.25, '#dcd6c9');
-  rampG.addColorStop(1, '#9e978a');
+  rampG.addColorStop(0.25, '#c2d4dc');
+  rampG.addColorStop(1, '#637697');
   ctx.fillStyle = rampG;
   ctx.fill();
 
@@ -1374,49 +1467,50 @@ function drawAthosBulcaoMural(ctx, x, y, w, h, seed = 1) {
 }
 
 function drawIpeTree(ctx, x, baseY, scale, pal, t) {
+  const crown = cachedArt(pal.ipeColor, 184, 176, c => {
+    c.translate(92,176);
+    c.lineCap = 'round';
+    for (let i = -3; i <= 3; i++) {
+      const end = -140 + Math.abs(i)*14;
+      c.strokeStyle = '#533645';
+      c.lineWidth = 6 - Math.abs(i);
+      c.beginPath();
+      c.moveTo(-2,-48);
+      c.quadraticCurveTo(i*13,-70,i*19,end);
+      c.stroke();
+    }
+    // A repeatable scatter keeps the blossoms still as the canopy sways.
+    let seed = 41;
+    const random = () => (seed = seed*16807 % 2147483647) / 2147483647;
+    for (const [cx,cy,r] of [[-53,-96,26],[40,-98,33],[0,-110,33],[58,-119,21],[-34,-127,30],[20,-135,27],[-7,-144,25]]) {
+      c.fillStyle = pal.ipeShade;
+      dot(c,cx,cy,r);
+      for (let i = 0; i < 95; i++) {
+        const angle = random()*Math.PI*2;
+        const d = Math.sqrt(random())*r;
+        const dx = Math.cos(angle)*d, dy = Math.sin(angle)*d;
+        const light = dx*.4 - dy + random()*12;
+        c.fillStyle = light < -4 ? pal.ipeShade : light < 13 ? pal.ipeColor : pal.ipeLight;
+        dot(c,cx+dx,cy+dy,1+random()*6);
+        if (light > 14) {
+          c.fillStyle = '#fff6ccaa';
+          dot(c,cx+dx+2,cy+dy-3,random()*2);
+        }
+      }
+    }
+  });
   ctx.save();
-  ctx.translate(x, baseY);
-  ctx.scale(scale, scale);
-
-  const sway = Math.sin(t * 1.2) * 2.5;
-
-  // Naturalistic twisted Cerrado bark trunk & branches
-  ctx.strokeStyle = '#5c4637';
-  ctx.lineWidth = 11.5;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.quadraticCurveTo(-8, -36, 4 + sway * 0.2, -74);
-  ctx.stroke();
-
-  ctx.lineWidth = 6.0;
-  ctx.beginPath();
-  ctx.moveTo(-2, -52);
-  ctx.quadraticCurveTo(-24, -72, -35 + sway * 0.5, -86);
-  ctx.moveTo(2, -60);
-  ctx.quadraticCurveTo(22, -74, 35 + sway * 0.5, -88);
-  ctx.stroke();
-
-  // Painterly organic Ipê blossom clusters
-  const puffs = [
-    [-33, -92, 29, pal.ipeShade],
-    [33, -92, 27, pal.ipeShade],
-    [0, -108, 35, pal.ipeColor],
-    [-22, -102, 27, pal.ipeColor],
-    [22, -102, 26, pal.ipeColor],
-    [-8, -118, 22, pal.ipeLight],
-    [15, -114, 18, pal.ipeLight],
-  ];
-  for (const [px, py, r, col] of puffs) {
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.arc(px + sway, py, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  ctx.translate(x,baseY);
+  ctx.scale(scale,scale);
+  ctx.fillStyle = '#513345';
+  ctx.fill(new Path2D('M-16 0 Q-5 -9 -10 -40 L-6 -68 L6 -78 Q-5 -32 11 0Z'));
+  ctx.fillStyle = '#ae6549';
+  ctx.fill(new Path2D('M6 0 Q-6 -29 4 -68 Q-4 -28 11 0Z'));
+  ctx.transform(1,0,Math.sin(t)*.018,1,0,0);
+  ctx.drawImage(crown,-92,-176,184,176);
   ctx.restore();
 }
 
-// Grounded Architectural Glass & Brushed-Steel Panoramic Lift (replaces sci-fi floating gondola!)
 function drawMovingPlatform(ctx, m) {
   ctx.save();
   // Subtle brushed-steel cable guide line
@@ -1694,22 +1788,26 @@ function drawBlossomCollectible(ctx, x, y, pink, time) {
   ctx.translate(x, y + bob);
   ctx.rotate(Math.sin(time * 1.8 + x) * 0.14);
 
-  ctx.fillStyle = pink ? 'rgba(235, 130, 185, 0.2)' : 'rgba(245, 212, 82, 0.22)';
-  ctx.beginPath();
-  ctx.arc(0, 0, 14, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = pink ? '#e3629e' : '#f2bf1d';
-  for (let i = 0; i < 5; i++) {
-    const a = (i * Math.PI * 2) / 5;
-    ctx.beginPath();
-    ctx.ellipse(Math.cos(a) * 5.6, Math.sin(a) * 5.6, 5.0, 3.4, a, 0, Math.PI * 2);
-    ctx.fill();
+  // Pale rim and dark keyline keep pickups legible over patterned tiles.
+  ctx.fillStyle = pink ? '#ff9acf66' : '#fff28b66';
+  dot(ctx,0,0,16+Math.sin(time*4+x));
+  ctx.fillStyle = '#713755';
+  dot(ctx,0,1,12.5);
+  ctx.fillStyle = '#fff8d2';
+  dot(ctx,0,0,12);
+  for (let i=0; i<5; i++) {
+    ctx.rotate(Math.PI*2/5);
+    ctx.fillStyle = pink ? '#e12a86' : '#f57b0a';
+    dot(ctx,0,-6,4.8);
+    ctx.fillStyle = pink ? '#ff83cd' : '#ffd62e';
+    dot(ctx,0,-7,3.8);
   }
-  ctx.fillStyle = '#fff6cc';
-  ctx.beginPath();
-  ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillStyle = '#fffefa';
+  dot(ctx,0,0,3.4);
+  const gleam = 2.8 + Math.sin(time*5+x)*2.5;
+  ctx.translate(9,-10);
+  ctx.scale(gleam,gleam);
+  ctx.fill(new Path2D('M0 -1.5 L.25 -.25 L1 0 L.25 .25 L0 1.5 L-.25 .25 L-1 0 L-.25 -.25Z'));
   ctx.restore();
 }
 

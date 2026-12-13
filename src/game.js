@@ -13,7 +13,7 @@ import {
   lerp,
 } from './physics.js?v=6';
 import { drawCharacter } from './characters.js?v=6';
-import { drawBrasiliaBackground, drawLevelWorld } from './brasilia.js?v=6';
+import { drawBrasiliaBackground, drawLevelWorld, drawPostcard } from './brasilia.js?v=7';
 import { createLevel, getLevelCount, STAGE_META } from './levels.js?v=6';
 import { SoundEngine } from './audio.js?v=6';
 
@@ -331,6 +331,9 @@ class BrasiliaDuoGame {
     this.FIXED_DT = 1 / 60;
 
     this._initUI();
+    new ResizeObserver(([entry]) => {
+      this.previewHeight = entry.target.offsetHeight;
+    }).observe(document.querySelector('.postcard'));
     this._initInput();
     this._resize();
     window.addEventListener('resize', () => this._resize());
@@ -430,7 +433,7 @@ class BrasiliaDuoGame {
     this.elMuteBtn.addEventListener('click', () => {
       this.audio.unlock();
       const muted = this.audio.toggleMute();
-      this.elMuteBtn.textContent = muted ? '🔇' : '🔊';
+      this.elMuteBtn.setAttribute('aria-pressed', String(muted));
       this.elMuteBtn.title = muted ? 'Unmute Sound' : 'Mute Sound';
     });
 
@@ -725,7 +728,10 @@ class BrasiliaDuoGame {
     document.getElementById('hud-active-badge').dataset.char = this.activeId;
     if (this.elTouchAbility) {
       if (isGirl) {
-        this.elTouchAbility.textContent = '🚲';
+        this.elTouchAbility.innerHTML = `<svg viewBox="0 0 36 28" width="32" height="26" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <circle cx="7" cy="20" r="5"/><circle cx="26" cy="18" r="8"/>
+          <path d="M7 20L14 12L22 9M12 9L17 19H7M9 9H15M26 18L21 3H16"/>
+        </svg>`;
         this.elTouchAbility.setAttribute('aria-label', 'Red Tricycle Zoom');
       } else {
         this.elTouchAbility.innerHTML = `<svg viewBox="0 0 32 24" width="30" height="22" aria-hidden="true"><path d="M5 6L1 2M9 5L9 1M23 5L23 1M27 6L31 2M27 12L31 12M5 12L1 12" stroke="#ee8e33" stroke-width="2.8" stroke-linecap="round"/><rect x="6" y="5" width="20" height="15" rx="3" fill="#b1bef5" stroke="#3b2419" stroke-width="1.8"/><rect x="10" y="10" width="3" height="3" fill="#332040"/><rect x="19" y="10" width="3" height="3" fill="#332040"/><rect x="14" y="12" width="4" height="2.2" fill="#dda6e3"/></svg>`;
@@ -1002,6 +1008,12 @@ class BrasiliaDuoGame {
 
     ctx.clearRect(0, 0, w, h);
 
+    if (this.state === 'select') {
+      drawPostcard(ctx, w, (this.previewHeight || 200) / this.worldScale, this.level);
+      this.particles.drawScreenPetals(ctx);
+      return;
+    }
+
     // 1. Subtle impact shake
     let sx = 0;
     let sy = 0;
@@ -1027,7 +1039,13 @@ class BrasiliaDuoGame {
 
     if (this.state === 'playing' && this.level.hints) {
       for (const hint of this.level.hints) {
-        drawWorldHint(ctx, hint.x, hint.y, hint.text);
+        const screenX = hint.x - renderCamX;
+        if (screenX > 0 && screenX < w) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1,screenX/100,(w-screenX)/100);
+          drawWorldHint(ctx, hint.x, hint.y, hint.text);
+          ctx.restore();
+        }
       }
     }
 
@@ -1065,6 +1083,7 @@ function drawWorldHint(ctx, x, y, text) {
   const metrics = ctx.measureText(text);
   const padX = 12;
   const bw = metrics.width + padX * 2;
+  x = Math.max(x, bw / 2 + 10);
   const bh = 24;
   ctx.fillStyle = 'rgba(28, 40, 54, 0.72)';
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
