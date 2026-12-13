@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brasília Duo — A Modernist Adventure</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Live In-Game HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div id="hud-active-badge" class="hud-pill" data-char="girl">
+          <div class="avatar-stack">
+            <img id="hud-active-img" src="./assets/girl_avatar.png" alt="Active character" />
+            <img id="hud-partner-img" src="./assets/boy_avatar.png" alt="Following partner" />
+          </div>
+          <div class="active-meta">
+            <span id="hud-active-name">The Little Girl</span>
+            <span id="hud-active-power">Shift: Red Tricycle Zoom</span>
+          </div>
+          <button id="btn-swap" class="btn-swap" title="Switch character (Tab or E)">⇄ Switch</button>
+        </div>
+
+        <div class="hud-pill hud-stage-pill">
+          <div class="stage-header-row">
+            <span id="hud-stage-name">1. Esplanada &amp; Catedral</span>
+            <span id="hud-stage-sub">Golden Morning</span>
+          </div>
+          <div class="progress-track">
+            <div id="hud-progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="hud-pill">
+            <span class="counter-chip" title="Ipê Blossoms">🌼 <span id="hud-blossoms">0 / 10</span></span>
+            <span class="counter-chip" title="Picnic Snacks (Watermelon & Sushi)">🍉 <span id="hud-snacks">0 / 2</span></span>
+          </div>
+          <button id="btn-mute" class="icon-btn" title="Mute Sound">🔊</button>
+          <button id="btn-restart" class="icon-btn" title="Restart Stage (R)">↺</button>
+          <button id="btn-menu" class="icon-btn" title="Character & Stage Menu">☰</button>
+        </div>
+      </div>
+
+      <div class="hud-footer-hint">
+        Move: <strong>A/D</strong> or <strong>Arrows</strong> · Jump: <strong>Space</strong> · Special: <strong>Shift / X</strong> · Switch Partner: <strong>Tab / E</strong> · Bounce on your partner's shoulders!
+      </div>
+    </div>
+
+    <!-- Touch Controls (Mobile / Tablet) -->
+    <div id="touch-controls">
+      <div class="touch-group">
+        <button id="touch-left" class="touch-btn" aria-label="Move Left">◀</button>
+        <button id="touch-right" class="touch-btn" aria-label="Move Right">▶</button>
+      </div>
+      <div class="touch-group">
+        <button id="touch-ability" class="touch-btn" aria-label="Special Ability">★</button>
+        <button id="touch-jump" class="touch-btn" aria-label="Jump">▲</button>
+      </div>
+    </div>
+
+    <!-- Character & Stage Selection Overlay -->
+    <div id="select-overlay" class="overlay">
+      <div class="modal-card">
+        <div class="azulejo-strip"></div>
+        <span class="game-kicker">Brasília · Plano Piloto · Brazil</span>
+        <h1 class="game-title">Brasília Duo</h1>
+        <p class="game-tagline">
+          Choose who leads the adventure! The two friends are <strong>always together</strong> — whoever you control, the other follows right beside you across Brasília's iconic landmarks. Switch anytime!
+        </p>
+
+        <div class="stage-picker" role="group" aria-label="Choose Brasília stage">
+          <button class="stage-pill active" data-stage="0">1. Esplanada &amp; Catedral</button>
+          <button class="stage-pill" data-stage="1">2. Congresso Nacional</button>
+          <button class="stage-pill" data-stage="2">3. Ponte JK &amp; Lago Paranoá</button>
+        </div>
+
+        <div class="char-grid">
+          <button id="pick-girl" class="char-card girl-card" type="button">
+            <div class="char-portrait-wrap">
+              <img src="./assets/girl_full.png" alt="The Little Girl" />
+            </div>
+            <div class="char-info">
+              <h2>The Little Girl</h2>
+              <p class="char-role">Nimble explorer in her sunny cream dress. Fast, bouncy &amp; fearless!</p>
+              <ul class="trait-list">
+                <li>🚲 <strong>Red Tricycle Zoom</strong> (Shift / X)</li>
+                <li>✨ Higher nimble jump &amp; quick sprint</li>
+                <li>🍉 Loves finding watermelon snacks</li>
+              </ul>
+              <span class="play-cta">Play as Girl →</span>
+            </div>
+          </button>
+
+          <button id="pick-boy" class="char-card boy-card" type="button">
+            <div class="char-portrait-wrap">
+              <img src="./assets/boy_full.png" alt="The Little Boy with Blue Axolotl" />
+            </div>
+            <div class="char-info">
+              <h2>The Little Boy</h2>
+              <p class="char-role">Curious adventurer in his teal jacket, never without his blue axolotl plush!</p>
+              <ul class="trait-list">
+                <li>🪁 <strong>Axolotl Flutter Glide</strong> (Hold Shift / Space)</li>
+                <li>🧱 Extra sturdy when pushing stone blocks</li>
+                <li>🍣 Loves finding sushi snacks</li>
+              </ul>
+              <span class="play-cta">Play as Boy →</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="controls-summary">
+          <span><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd> Move</span>
+          <span><kbd>Space</kbd> / <kbd>↑</kbd> Jump</span>
+          <span><kbd>Shift</kbd> / <kbd>X</kbd> Special</span>
+          <span><kbd>Tab</kbd> / <kbd>E</kbd> Switch Partner</span>
+          <span>🤝 Jump on partner for a <strong>Team Boost!</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage Complete Overlay -->
+    <div id="clear-overlay" class="overlay hidden">
+      <div class="modal-card clear-card">
+        <div class="azulejo-strip"></div>
+        <div class="clear-avatars">
+          <img src="./assets/girl_avatar.png" alt="The Little Girl laughing" />
+          <img src="./assets/boy_avatar.png" alt="The Little Boy smiling" />
+        </div>
+        <h2 id="clear-title" class="game-title">Stage Cleared!</h2>
+        <p id="clear-desc" class="game-tagline">Both friends made it together!</p>
+        <div id="clear-stats"></div>
+        <div class="clear-actions">
+          <button id="btn-replay-stage" class="btn-secondary">Replay Stage</button>
+          <button id="btn-next-stage" class="btn-primary">Next Brasília Stage →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>
