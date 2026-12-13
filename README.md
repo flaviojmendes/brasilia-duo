@@ -1,5 +1,41 @@
 # Brasília Duo
 
+A third-person 3D game for keyboard and touch, built with Three.js. Explore Brasília on Ane’s red tricycle and send José’s blue axolotl across ponds. Each course has its own best time, stored in the browser.
+
+## Stages
+
+| Course | Rider or explorer | Objective |
+| --- | --- | --- |
+| Esplanada Sprint | Ane | Boost through four gates in order |
+| Garden Rescue | José | Send the axolotl to collect three stars |
+| Ipê Slalom | Ane | Steer around ponds and boost through five gates |
+| Lily Lagoon | José | Get within range of four drifting stars |
+| Sunset Relay | Ane and José | Ride through three gates, then rescue two stars |
+
+Cross the checkered arch once every objective is complete. A gold marker shows the next objective. You can cross a missed gate from either direction while boosting.
+
+## Controls
+
+| Action | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Move | WASD or arrows | Left joystick |
+| Boost or send axolotl | Space | Boost or Send |
+| Look around | Drag or use Q and E | Drag the scenery |
+| Aim camera at objective | C | ◎ |
+| Pause | Escape | Ⅱ |
+
+## Run and test
+
+Serve the project directory with `python -m http.server 8000` and open [the game](http://localhost:8000) in a browser with WebGL 2. The previous side-scrolling game is available at [classic.html](classic.html).
+
+Run `node tests/mission.mjs` with Node.js 22.12 or newer to simulate all five routes and verify ability requirements.
+
+The 3D renderer uses a local ES module bundle of Three.js r180. See [the MIT license](src/vendor/three.LICENSE).
+
+---
+
+## Classic game
+
 A mobile-friendly 2D HTML5 Canvas platformer where you choose between two young explorers — **The Little Girl** and **The Little Boy** (with his blue axolotl plush) — who stay together across five handcrafted Brasília, Brazil stages.
 
 ## Features
