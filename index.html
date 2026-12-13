@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1f6ec2" />
   <title>Brasília Duo — A Modernist Adventure</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -54,15 +57,18 @@
       </div>
     </div>
 
-    <!-- Touch Controls (Mobile / Tablet) -->
-    <div id="touch-controls">
-      <div class="touch-group">
-        <button id="touch-left" class="touch-btn" aria-label="Move Left">◀</button>
-        <button id="touch-right" class="touch-btn" aria-label="Move Right">▶</button>
+    <!-- Touch Controls (Mobile / Tablet — visible during play on touch screens) -->
+    <div id="touch-controls" class="hidden">
+      <div id="touch-dpad" class="touch-dpad" role="group" aria-label="Movement controls">
+        <button id="touch-left" class="touch-btn touch-dir" type="button" aria-label="Move Left">◀</button>
+        <button id="touch-right" class="touch-btn touch-dir" type="button" aria-label="Move Right">▶</button>
       </div>
-      <div class="touch-group">
-        <button id="touch-ability" class="touch-btn" aria-label="Special Ability">★</button>
-        <button id="touch-jump" class="touch-btn" aria-label="Jump">▲</button>
+      <div class="touch-actions">
+        <button id="touch-swap" class="touch-btn touch-swap-btn" type="button" aria-label="Switch Partner">⇄</button>
+        <div class="touch-action-row">
+          <button id="touch-ability" class="touch-btn touch-special" type="button" aria-label="Special Ability">🚲</button>
+          <button id="touch-jump" class="touch-btn touch-jump" type="button" aria-label="Jump">▲</button>
+        </div>
       </div>
     </div>
 

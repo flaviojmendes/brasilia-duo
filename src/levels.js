@@ -95,14 +95,18 @@ function buildStage1Esplanada() {
     ],
     decorations: [
       { type: 'ipe', x: 180, y: G, scale: 1.05 },
+      { type: 'sign', x: 265, y: G, topText: 'EIXO MONUMENTAL', subText: 'ESPLANADA →' },
       { type: 'mural', x: 350, y: G - 115, w: 180, h: 115, seed: 2 },
       { type: 'ipe', x: 770, y: G - 55, scale: 0.92 },
-      { type: 'ipe', x: 1440, y: G, scale: 1.1 },
+      { type: 'landmark', kind: 'museu', x: 920, y: G - 55, scale: 0.92 },
+      { type: 'buriti', x: 1385, y: G, scale: 0.95 },
+      { type: 'ipe', x: 1465, y: G, scale: 1.1 },
       { type: 'mural', x: 1840, y: G - 130, w: 145, h: 130, seed: 5 },
-      { type: 'ipe', x: 2290, y: G, scale: 0.96 },
-      { type: 'landmark', kind: 'catedral', x: 2920, y: G, scale: 1.22 },
+      { type: 'sign', x: 2335, y: G, topText: 'ESPLANADA', subText: 'CATEDRAL →' },
+      { type: 'ipe', x: 2260, y: G, scale: 0.96 },
+      { type: 'landmark', kind: 'catedral', x: 2925, y: G, scale: 1.18 },
       { type: 'ipe', x: 2740, y: G, scale: 1.05 },
-      { type: 'ipe', x: 3090, y: G, scale: 1.0 },
+      { type: 'buriti', x: 3115, y: G, scale: 0.92 },
     ],
     solids: [
       // Opening Cerrado park promenade
@@ -192,12 +196,16 @@ function buildStage2Congresso() {
     ],
     decorations: [
       { type: 'ipe', x: 165, y: G, scale: 1.0 },
+      { type: 'sign', x: 215, y: G, topText: 'EIXO MONUMENTAL', subText: 'CONGRESSO →' },
       { type: 'mural', x: 260, y: G - 110, w: 170, h: 110, seed: 8 },
       { type: 'ipe', x: 890, y: G - 75, scale: 0.9 },
+      { type: 'buriti', x: 1650, y: G, scale: 0.95 },
       { type: 'ipe', x: 1730, y: G, scale: 1.08 },
       { type: 'mural', x: 2280, y: G - 120, w: 160, h: 120, seed: 3 },
-      { type: 'landmark', kind: 'congresso', x: 3140, y: G, scale: 1.15 },
-      { type: 'ipe', x: 2880, y: G, scale: 1.0 },
+      { type: 'sign', x: 2845, y: G, topText: 'PRAÇA 3 PODERES', subText: 'CONGRESSO →' },
+      { type: 'landmark', kind: 'congresso', x: 3145, y: G, scale: 1.15 },
+      { type: 'landmark', kind: 'bandeira', x: 3370, y: G, scale: 1.0 },
+      { type: 'ipe', x: 2905, y: G, scale: 1.0 },
     ],
     solids: [
       // Start terrace + sweeping upward ramp
@@ -285,12 +293,16 @@ function buildStage3PonteJK() {
     ],
     decorations: [
       { type: 'ipe', x: 150, y: G, scale: 1.08, pink: true },
-      { type: 'ipe', x: 380, y: G, scale: 0.92, pink: true },
+      { type: 'sign', x: 265, y: G, topText: 'ORLA LAGO SUL', subText: 'PONTE JK →' },
+      { type: 'buriti', x: 345, y: G, scale: 0.96 },
+      { type: 'ipe', x: 405, y: G, scale: 0.92, pink: true },
       { type: 'ipe', x: 1150, y: G - 45, scale: 1.0, pink: true },
       { type: 'mural', x: 2155, y: G - 115, w: 150, h: 115, seed: 12 },
-      { type: 'ipe', x: 2940, y: G, scale: 1.05, pink: true },
+      { type: 'sign', x: 2995, y: G, topText: 'LAGO PARANOÁ', subText: 'ALVORADA →' },
+      { type: 'ipe', x: 2935, y: G, scale: 1.05, pink: true },
+      { type: 'buriti', x: 3060, y: G, scale: 0.94 },
       { type: 'landmark', kind: 'alvorada', x: 3320, y: G, scale: 1.15 },
-      { type: 'ipe', x: 3490, y: G, scale: 0.98, pink: true },
+      { type: 'ipe', x: 3525, y: G, scale: 0.98, pink: true },
     ],
     solids: [
       // Orla do Lago Paranoá boardwalk

@@ -222,11 +222,13 @@ class BrasiliaDuoGame {
     this.totalSnacks = 0;
     this.swapFlash = 0;
 
-    // Camera
+    // Camera & responsive virtual viewport
     this.camX = 0;
     this.camY = 0;
     this.viewW = 1280;
     this.viewH = 720;
+    this.worldScale = 1;
+    this.isTouchDevice = false;
 
     // Input state
     this.keys = new Set();
@@ -251,17 +253,32 @@ class BrasiliaDuoGame {
   _resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = this.canvas.parentElement.getBoundingClientRect();
-    this.viewW = Math.max(640, rect.width);
-    this.viewH = Math.max(420, rect.height);
-    this.canvas.width = Math.floor(this.viewW * dpr);
-    this.canvas.height = Math.floor(this.viewH * dpr);
-    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cssW = Math.max(320, rect.width);
+    const cssH = Math.max(300, rect.height);
+
+    // Responsive uniform zoom so phones (portrait or landscape) see plenty of the level
+    // without tiny sprites or stretched aspect ratios!
+    let scale = 1;
+    if (cssW < 820 || cssH < 560) {
+      const scaleForWidth = cssW / 760;
+      const scaleForHeight = cssH / 620;
+      scale = clamp(Math.min(scaleForWidth, scaleForHeight), 0.56, 0.92);
+    }
+    this.worldScale = scale;
+    this.viewW = cssW / scale;
+    this.viewH = cssH / scale;
+
+    this.canvas.width = Math.floor(cssW * dpr);
+    this.canvas.height = Math.floor(cssH * dpr);
+    this.ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
   }
 
   _initUI() {
     this.elSelect = document.getElementById('select-overlay');
     this.elHud = document.getElementById('hud');
     this.elClear = document.getElementById('clear-overlay');
+    this.elTouch = document.getElementById('touch-controls');
+    this.elTouchAbility = document.getElementById('touch-ability');
     this.elStageName = document.getElementById('hud-stage-name');
     this.elStageSub = document.getElementById('hud-stage-sub');
     this.elBlossomCount = document.getElementById('hud-blossoms');
@@ -311,6 +328,8 @@ class BrasiliaDuoGame {
       this.elSelect.classList.remove('hidden');
       this.elHud.classList.add('hidden');
       this.elClear.classList.add('hidden');
+      this.elTouch.classList.add('hidden');
+      this._clearTouchInputs();
     });
     this.elMuteBtn.addEventListener('click', () => {
       this.audio.unlock();
@@ -335,32 +354,109 @@ class BrasiliaDuoGame {
       this.loadStage(this.stageIndex, this.activeId, true);
     });
 
-    // Mobile / Touch buttons
+    // Mobile / Multi-Touch Arcade Controls (with smooth left-right thumb sliding!)
+    const activateTouchMode = () => {
+      if (!this.isTouchDevice) {
+        this.isTouchDevice = true;
+        document.body.classList.add('touch-active');
+      }
+    };
+    window.addEventListener('touchstart', activateTouchMode, { passive: true });
+    if (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0) {
+      activateTouchMode();
+    }
+
+    // Unified D-Pad container allows sliding left thumb smoothly between Left & Right!
+    const dpad = document.getElementById('touch-dpad');
+    const btnLeft = document.getElementById('touch-left');
+    const btnRight = document.getElementById('touch-right');
+    if (dpad && btnLeft && btnRight) {
+      let dpadPointerId = null;
+      const updateDpadFromX = (clientX) => {
+        const r = dpad.getBoundingClientRect();
+        const mid = r.left + r.width * 0.5;
+        const goLeft = clientX < mid;
+        this.touch.left = goLeft;
+        this.touch.right = !goLeft;
+        btnLeft.classList.toggle('pressed', goLeft);
+        btnRight.classList.toggle('pressed', !goLeft);
+      };
+      const releaseDpad = () => {
+        dpadPointerId = null;
+        this.touch.left = false;
+        this.touch.right = false;
+        btnLeft.classList.remove('pressed');
+        btnRight.classList.remove('pressed');
+      };
+      dpad.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        activateTouchMode();
+        this.audio.unlock();
+        dpadPointerId = e.pointerId;
+        dpad.setPointerCapture?.(e.pointerId);
+        updateDpadFromX(e.clientX);
+      });
+      dpad.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== dpadPointerId) return;
+        e.preventDefault();
+        updateDpadFromX(e.clientX);
+      });
+      dpad.addEventListener('pointerup', (e) => {
+        if (e.pointerId === dpadPointerId) releaseDpad();
+      });
+      dpad.addEventListener('pointercancel', releaseDpad);
+    }
+
     const bindHold = (id, key) => {
       const el = document.getElementById(id);
       if (!el) return;
+      let activePid = null;
       const down = (e) => {
         e.preventDefault();
+        activateTouchMode();
         this.audio.unlock();
+        activePid = e.pointerId;
+        el.setPointerCapture?.(e.pointerId);
         if (!this.touch[key]) {
           if (key === 'jump') this.touch.jumpFresh = true;
           if (key === 'ability') this.touch.abilityFresh = true;
         }
         this.touch[key] = true;
+        el.classList.add('pressed');
       };
       const up = (e) => {
+        if (activePid !== null && e.pointerId !== activePid) return;
         e.preventDefault();
+        activePid = null;
         this.touch[key] = false;
+        el.classList.remove('pressed');
       };
       el.addEventListener('pointerdown', down);
       el.addEventListener('pointerup', up);
       el.addEventListener('pointercancel', up);
-      el.addEventListener('pointerleave', up);
     };
-    bindHold('touch-left', 'left');
-    bindHold('touch-right', 'right');
     bindHold('touch-jump', 'jump');
     bindHold('touch-ability', 'ability');
+
+    const touchSwap = document.getElementById('touch-swap');
+    if (touchSwap) {
+      touchSwap.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        activateTouchMode();
+        this.audio.unlock();
+        this.swapCharacter();
+      });
+    }
+  }
+
+  _clearTouchInputs() {
+    this.touch.left = false;
+    this.touch.right = false;
+    this.touch.jump = false;
+    this.touch.jumpFresh = false;
+    this.touch.ability = false;
+    this.touch.abilityFresh = false;
+    document.querySelectorAll('.touch-btn.pressed').forEach(el => el.classList.remove('pressed'));
   }
 
   _initInput() {
@@ -428,6 +524,10 @@ class BrasiliaDuoGame {
       this.elSelect.classList.add('hidden');
       this.elClear.classList.add('hidden');
       this.elHud.classList.remove('hidden');
+      this.elTouch.classList.remove('hidden');
+      this._clearTouchInputs();
+    } else {
+      this.elTouch.classList.add('hidden');
     }
     this._syncHud();
   }
@@ -463,6 +563,10 @@ class BrasiliaDuoGame {
     this.elActiveName.textContent = isGirl ? 'The Little Girl' : 'The Little Boy';
     this.elActivePower.textContent = isGirl ? 'Shift: Red Tricycle Zoom' : 'Hold Shift/Space: Axolotl Glide';
     document.getElementById('hud-active-badge').dataset.char = this.activeId;
+    if (this.elTouchAbility) {
+      this.elTouchAbility.textContent = isGirl ? '🚲' : '🪁';
+      this.elTouchAbility.setAttribute('aria-label', isGirl ? 'Red Tricycle Zoom' : 'Axolotl Glide');
+    }
   }
 
   _readPlayerInput() {
@@ -625,6 +729,8 @@ class BrasiliaDuoGame {
       <div class="stat-chip">🍉🍣 Snacks Found: <strong>${this.collectedSnacks} / ${this.totalSnacks}</strong></div>
     `;
     this.elNextStageBtn.textContent = isLast ? 'Play Again from Stage 1' : 'Next Brasília Stage →';
+    this.elTouch.classList.add('hidden');
+    this._clearTouchInputs();
     this.elClear.classList.remove('hidden');
   }
 
