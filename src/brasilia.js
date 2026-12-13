@@ -132,13 +132,14 @@ export function drawBrasiliaBackground(ctx, viewW, viewH, camX, groundScreenY, l
   ctx.arc(sx, sy, 22, 0, Math.PI * 2);
   ctx.fill();
 
-  // 2. Layered Planalto cumulus clouds (always well above the horizon!)
-  const cloudBandTop = Math.max(36, horizonY * 0.12);
-  const cloudBandSpan = Math.max(60, horizonY * 0.34);
-  for (let i = 0; i < 6; i++) {
-    const baseW = 145 + (i % 3) * 55;
-    const cx = ((i * 290 - camX * 0.045 + time * (4 + (i % 3) * 1.2)) % (viewW + 340)) - 150;
-    const cy = cloudBandTop + ((i * 37) % 100) / 100 * cloudBandSpan;
+  // 2. Layered Planalto cumulus clouds (upper & mid-horizon Brasília sky depth!)
+  const cloudBandTop = Math.max(40, horizonY * 0.14);
+  const cloudBandSpan = Math.max(80, horizonY * 0.56);
+  for (let i = 0; i < 8; i++) {
+    const baseW = 140 + (i % 3) * 60;
+    const speed = 3.5 + (i % 3) * 1.1;
+    const cx = ((i * 250 - camX * (0.035 + (i % 2) * 0.015) + time * speed) % (viewW + 340)) - 150;
+    const cy = cloudBandTop + (((i * 29 + 11) % 100) / 100) * cloudBandSpan;
     drawRealisticCloud(ctx, cx, cy, baseW, pal);
   }
 
@@ -1191,7 +1192,18 @@ function drawModernistPlatform(ctx, s, drawH = s.h) {
       ctx.fillRect(gx, s.y - 1.5, 6, 3);
     }
   } else if (style === 'azulejo') {
-    drawAthosBulcaoMural(ctx, s.x, s.y, s.w, h, s.seed || 3);
+    // Authentic Athos Bulcão glazed ceramic wall band (max ~136px) mounted on calm exposed concrete plinth!
+    const tileH = Math.min(h, 136);
+    drawAthosBulcaoMural(ctx, s.x, s.y, s.w, tileH, s.seed || 3);
+    if (h > tileH) {
+      const plinthG = ctx.createLinearGradient(0, s.y + tileH, 0, s.y + h);
+      plinthG.addColorStop(0, '#cfc9bc');
+      plinthG.addColorStop(1, '#999286');
+      ctx.fillStyle = plinthG;
+      ctx.fillRect(s.x, s.y + tileH, s.w, h - tileH);
+      ctx.fillStyle = 'rgba(60, 54, 46, 0.2)';
+      ctx.fillRect(s.x, s.y + tileH, s.w, 3);
+    }
     ctx.fillStyle = '#f7f5f0';
     ctx.fillRect(s.x - 1, s.y, s.w + 2, 9);
     ctx.fillStyle = 'rgba(72, 82, 92, 0.22)';

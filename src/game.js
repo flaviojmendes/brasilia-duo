@@ -11,11 +11,11 @@ import {
   aabb,
   clamp,
   lerp,
-} from './physics.js';
-import { drawCharacter } from './characters.js';
-import { drawBrasiliaBackground, drawLevelWorld } from './brasilia.js';
-import { createLevel, getLevelCount, STAGE_META } from './levels.js';
-import { SoundEngine } from './audio.js';
+} from './physics.js?v=6';
+import { drawCharacter } from './characters.js?v=6';
+import { drawBrasiliaBackground, drawLevelWorld } from './brasilia.js?v=6';
+import { createLevel, getLevelCount, STAGE_META } from './levels.js?v=6';
+import { SoundEngine } from './audio.js?v=6';
 
 const STORAGE_KEY = 'brasilia_duo_records_v1';
 
