@@ -101,50 +101,54 @@ const PALETTES = {
   },
 };
 
-export function drawBrasiliaBackground(ctx, viewW, viewH, camX, level, time) {
+export function drawBrasiliaBackground(ctx, viewW, viewH, camX, groundScreenY, level, time) {
   const pal = PALETTES[level.theme] || PALETTES.morning;
+  // Lock sky & horizon strictly to the exact world ground plane!
+  const horizonY = Math.round(groundScreenY);
 
-  // 1. O Céu de Brasília — natural high-altitude Planalto Central sky gradient with atmospheric haze
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+  // 1. O Céu de Brasília — spans from top of screen down to the exact ground horizon
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, Math.max(200, horizonY));
   skyGrad.addColorStop(0, pal.skyTop);
-  skyGrad.addColorStop(0.42, pal.skyMid);
-  skyGrad.addColorStop(0.76, pal.skyHaze);
+  skyGrad.addColorStop(0.48, pal.skyMid);
+  skyGrad.addColorStop(0.84, pal.skyHaze);
   skyGrad.addColorStop(1, pal.skyLow);
   ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, viewW, viewH);
+  ctx.fillRect(0, 0, viewW, Math.max(horizonY + 20, viewH));
 
-  // Natural diffused Cerrado sunlight glow
+  // Natural diffused Cerrado sunlight positioned gracefully in the sky above the horizon
   const sx = viewW * pal.sunPos[0];
-  const sy = viewH * pal.sunPos[1];
-  const sunRad = ctx.createRadialGradient(sx, sy, 8, sx, sy, 175);
+  const sy = Math.max(54, Math.min(horizonY * 0.42, horizonY - 110));
+  const sunRad = ctx.createRadialGradient(sx, sy, 8, sx, sy, 160);
   sunRad.addColorStop(0, pal.sunColor);
   sunRad.addColorStop(0.28, pal.sunGlow);
   sunRad.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = sunRad;
   ctx.beginPath();
-  ctx.arc(sx, sy, 175, 0, Math.PI * 2);
+  ctx.arc(sx, sy, 160, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = pal.sunColor;
   ctx.beginPath();
-  ctx.arc(sx, sy, 24, 0, Math.PI * 2);
+  ctx.arc(sx, sy, 22, 0, Math.PI * 2);
   ctx.fill();
 
-  // 2. Layered naturalistic Planalto cumulus clouds (sunlit top + cool grey-blue base!)
-  for (let i = 0; i < 8; i++) {
-    const baseW = 155 + (i % 3) * 65;
-    const cx = ((i * 275 - camX * 0.05 + time * (4.5 + (i % 3) * 1.4)) % (viewW + 360)) - 160;
-    const cy = 62 + (i % 4) * 38;
+  // 2. Layered Planalto cumulus clouds (always well above the horizon!)
+  const cloudBandTop = Math.max(36, horizonY * 0.12);
+  const cloudBandSpan = Math.max(60, horizonY * 0.34);
+  for (let i = 0; i < 6; i++) {
+    const baseW = 145 + (i % 3) * 55;
+    const cx = ((i * 290 - camX * 0.045 + time * (4 + (i % 3) * 1.2)) % (viewW + 340)) - 150;
+    const cy = cloudBandTop + ((i * 37) % 100) / 100 * cloudBandSpan;
     drawRealisticCloud(ctx, cx, cy, baseW, pal);
   }
 
-  // Subtle distant soaring Cerrado birds
-  ctx.strokeStyle = level.theme === 'sunset' ? 'rgba(52,26,44,0.42)' : 'rgba(54,76,98,0.28)';
-  ctx.lineWidth = 1.3;
-  for (let i = 0; i < 4; i++) {
-    const bx = ((i * 310 + time * 18 - camX * 0.09) % (viewW + 220)) - 70;
-    const by = 108 + Math.sin(time * 1.8 + i) * 12 + (i % 3) * 24;
-    const flap = Math.sin(time * 6.2 + i * 1.5) * 3.2;
+  // Subtle distant soaring Cerrado birds above horizon
+  ctx.strokeStyle = level.theme === 'sunset' ? 'rgba(52,26,44,0.38)' : 'rgba(54,76,98,0.24)';
+  ctx.lineWidth = 1.25;
+  for (let i = 0; i < 3; i++) {
+    const bx = ((i * 340 + time * 17 - camX * 0.08) % (viewW + 220)) - 70;
+    const by = Math.max(55, horizonY * 0.28 + Math.sin(time * 1.8 + i) * 10 + i * 22);
+    const flap = Math.sin(time * 6.0 + i * 1.5) * 3.0;
     ctx.beginPath();
     ctx.moveTo(bx - 5.5, by + flap);
     ctx.quadraticCurveTo(bx - 2, by - 2.5, bx, by);
@@ -152,72 +156,80 @@ export function drawBrasiliaBackground(ctx, viewW, viewH, camX, level, time) {
     ctx.stroke();
   }
 
-  // 3. Flat Planalto Central Horizon with gentle atmospheric Cerrado tree-line mist
-  const horizonY = viewH * 0.74;
+  // 3. Seamless Ground-Plane Aligned Horizon (ZERO misalignment, ZERO duplicate hero landmarks!)
+  // Gentle distant Planalto Central Cerrado treeline sitting RIGHT on horizonY
   ctx.fillStyle = pal.horizonTint;
-  ctx.fillRect(0, horizonY, viewW, viewH - horizonY);
-  // Soft warm Cerrado ridge haze
-  const mist = ctx.createLinearGradient(0, horizonY - 14, 0, horizonY + 26);
-  mist.addColorStop(0, 'rgba(255,255,255,0)');
-  mist.addColorStop(0.5, pal.skyHaze);
-  mist.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = mist;
-  ctx.globalAlpha = 0.45;
-  ctx.fillRect(0, horizonY - 14, viewW, 40);
+  ctx.globalAlpha = 0.55;
+  ctx.beginPath();
+  ctx.moveTo(0, horizonY + 4);
+  for (let x = 0; x <= viewW + 40; x += 36) {
+    const ridge = 5 + Math.sin((x + camX * 0.12) * 0.018) * 5 + Math.cos((x + camX * 0.12) * 0.045) * 3;
+    ctx.lineTo(x, horizonY - ridge);
+  }
+  ctx.lineTo(viewW, horizonY + 4);
+  ctx.closePath();
+  ctx.fill();
   ctx.globalAlpha = 1;
 
-  // Far Skyline (0.15x parallax)
-  const px1 = -camX * 0.15;
-  drawAuthenticTorreDeTV(ctx, px1 + 195, horizonY + 8, level.theme);
-  drawDistantSuperquadras(ctx, px1 + 380, horizonY + 10, pal.midCityTint);
-  drawDistantCongressoSilhouette(ctx, px1 + 950, horizonY + 8, pal.midCityTint);
-  drawDistantSuperquadras(ctx, px1 + 1380, horizonY + 10, pal.midCityTint);
-
-  // 4. Midground Hero Landmarks (0.33x parallax)
-  const px2 = -camX * 0.33;
-  const midBaseY = viewH * 0.84;
-
+  // Stage-specific non-repeating atmospheric distant context resting strictly on horizonY
+  const pxSlow = -camX * 0.18;
   if (level.theme === 'sunset') {
-    // Calm Lago Paranoá water basin reflecting golden-coral Brasília sunset
-    const lakeGrad = ctx.createLinearGradient(0, midBaseY - 26, 0, viewH);
+    // Stage 5: Calm Lago Paranoá water fills smoothly from horizonY down to bottom of screen
+    const lakeGrad = ctx.createLinearGradient(0, horizonY - 8, 0, viewH);
     lakeGrad.addColorStop(0, '#e59a74');
-    lakeGrad.addColorStop(0.38, '#7d567a');
-    lakeGrad.addColorStop(1, '#243459');
+    lakeGrad.addColorStop(0.26, '#7d567a');
+    lakeGrad.addColorStop(0.7, '#293961');
+    lakeGrad.addColorStop(1, '#1b2645');
     ctx.fillStyle = lakeGrad;
-    ctx.fillRect(0, midBaseY - 26, viewW, viewH - (midBaseY - 26));
+    ctx.fillRect(0, horizonY - 8, viewW, Math.max(0, viewH - horizonY + 12));
 
-    // Gentle sunlit water reflection ripples
-    ctx.fillStyle = 'rgba(255, 224, 158, 0.32)';
-    for (let r = 0; r < 10; r++) {
-      const ry = midBaseY - 18 + r * 10;
-      const rw = 82 - r * 4.5 + Math.sin(time * 2.1 + r) * 10;
+    // Sun reflection ribbons across Lago Paranoá
+    ctx.fillStyle = 'rgba(255, 224, 158, 0.28)';
+    for (let r = 0; r < 8; r++) {
+      const ry = horizonY + 4 + r * 12;
+      const rw = 78 - r * 4.5 + Math.sin(time * 2.1 + r) * 9;
       ctx.fillRect(sx - rw * 0.5, ry, rw, 2.2);
     }
 
-    drawLagoSailboat(ctx, px2 + 165 + Math.sin(time * 0.32) * 16, midBaseY - 12, 0.88);
-    drawLagoSailboat(ctx, px2 + 1230 - Math.sin(time * 0.25) * 14, midBaseY - 10, 0.72);
-    drawAuthenticPonteJK(ctx, px2 + 210, midBaseY - 6, 980, time);
-    drawAuthenticPalacioAlvorada(ctx, px2 + 1410, midBaseY - 4, 0.92);
-  } else if (level.theme === 'morning') {
-    drawEsplanadaMinisterios(ctx, px2 + 90, midBaseY, 3);
-    drawMuseuNacional(ctx, px2 + 640, midBaseY + 2, 0.95);
-    drawAuthenticCatedral(ctx, px2 + 1040, midBaseY + 4, 1.05, time);
-    drawEsplanadaMinisterios(ctx, px2 + 1440, midBaseY, 3);
-  } else if (level.theme === 'midday') {
-    drawDistantSuperquadras(ctx, px2 + 80, midBaseY + 6, '#cedde2');
-    drawFoguetinhoParque(ctx, px2 + 540, midBaseY + 4, 0.92);
-    drawAuthenticTorreDeTV(ctx, px2 + 1020, midBaseY + 4, 'morning');
-    drawEsplanadaMinisterios(ctx, px2 + 1380, midBaseY + 4, 2);
-  } else if (level.theme === 'golden') {
-    drawSuperquadraBlock(ctx, px2 + 120, midBaseY + 2, 0.95);
-    drawIgrejinhaFatima(ctx, px2 + 690, midBaseY + 4, 0.96);
-    drawSuperquadraBlock(ctx, px2 + 1140, midBaseY + 2, 0.95);
+    // Single iconic Ponte JK spanning Lago Paranoá right on horizonY (NOT repeated anywhere else!)
+    drawAuthenticPonteJK(ctx, pxSlow + 160, horizonY + 2, 920, time);
+    drawLagoSailboat(ctx, pxSlow + 95 + Math.sin(time * 0.3) * 14, horizonY + 2, 0.82);
   } else {
-    drawMuseuNacional(ctx, px2 + 130, midBaseY + 4, 0.68);
-    drawAuthenticCatedral(ctx, px2 + 370, midBaseY + 4, 0.74, time);
-    drawAuthenticCongresso(ctx, px2 + 860, midBaseY + 4, 1.08);
-    drawBandeiraNacional(ctx, px2 + 1265, midBaseY + 2, 0.95, time);
-    drawAuthenticPalacioAlvorada(ctx, px2 + 1560, midBaseY + 4, 0.78);
+    // Subtle distant Esplanada / Cerrado atmospheric backdrop resting flush on horizonY
+    ctx.save();
+    ctx.globalAlpha = 0.42;
+    if (level.theme === 'morning') {
+      // Far subtle horizontal ministry blocks across the Esplanada (no duplicate Museu or Catedral!)
+      drawEsplanadaMinisterios(ctx, pxSlow + 140, horizonY + 2, 4);
+    } else if (level.theme === 'afternoon') {
+      // Distant western Torre de TV far back on Eixo Monumental (only once, no duplicate Congresso!)
+      drawAuthenticTorreDeTV(ctx, pxSlow + 180, horizonY + 2, 'afternoon');
+      drawDistantSuperquadras(ctx, pxSlow + 520, horizonY + 2, pal.midCityTint);
+    } else if (level.theme === 'midday') {
+      // Soft far-off residential Asa Sul skyline across Parque da Cidade (no duplicate Foguetinho/Torre!)
+      drawDistantSuperquadras(ctx, pxSlow + 180, horizonY + 2, pal.midCityTint);
+      drawDistantSuperquadras(ctx, pxSlow + 760, horizonY + 2, pal.midCityTint);
+    } else if (level.theme === 'golden') {
+      // Warm distant Plano Piloto tree-lined silhouette (no duplicate SQS 308 or Igrejinha!)
+      drawDistantSuperquadras(ctx, pxSlow + 240, horizonY + 2, pal.midCityTint);
+    }
+    ctx.restore();
+
+    // Solid grounded subterranean Cerrado earth / concrete foundation below horizonY
+    // so there is NEVER a floating blue sky gap under the ground or behind mobile touch controls!
+    const baseGrad = ctx.createLinearGradient(0, horizonY, 0, viewH);
+    if (level.theme === 'midday') {
+      baseGrad.addColorStop(0, '#7a452d');
+      baseGrad.addColorStop(1, '#4c2618');
+    } else if (level.theme === 'golden') {
+      baseGrad.addColorStop(0, '#9e8f7e');
+      baseGrad.addColorStop(1, '#635648');
+    } else {
+      baseGrad.addColorStop(0, '#b5afa2');
+      baseGrad.addColorStop(1, '#7a7366');
+    }
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, horizonY, viewW, Math.max(0, viewH - horizonY + 10));
   }
 }
 
@@ -969,8 +981,9 @@ export function drawHeroTorreDeTV(ctx, cx, baseY, scale = 1) {
 // FOREGROUND WORLD, REAL PAVING, GROUNDED OBSTACLES & REALISTIC THREATS
 // ============================================================================
 
-export function drawLevelWorld(ctx, level, time) {
+export function drawLevelWorld(ctx, level, time, worldBottom = 900) {
   const pal = PALETTES[level.theme] || PALETTES.morning;
+  const gY = level.groundY || 560;
 
   // 1. Background flora, murals, authentic streetlamps, green signs, and hero monuments
   for (const dec of level.decorations) {
@@ -997,10 +1010,15 @@ export function drawLevelWorld(ctx, level, time) {
     }
   }
 
-  // 2. Solid platforms & Oscar Niemeyer concrete ramps
+  // 2. Solid platforms & Oscar Niemeyer concrete ramps — extend foundations cleanly to worldBottom!
   for (const s of level.solids) {
-    if (s.slope) drawModernistRamp(ctx, s);
-    else drawModernistPlatform(ctx, s);
+    if (s.slope) {
+      drawModernistRamp(ctx, s, worldBottom);
+    } else {
+      const grounded = s.y + s.h >= gY - 10;
+      const drawH = grounded ? Math.max(s.h, worldBottom - s.y) : s.h;
+      drawModernistPlatform(ctx, s, drawH);
+    }
   }
 
   // 3. One-way balconies / piloti ledges
@@ -1057,8 +1075,10 @@ export function drawLevelWorld(ctx, level, time) {
   // 13. Grounded Brasília architectural monument finish plaque
   drawStageGoal(ctx, level.goal, time);
 
-  // 14. Shimmering Water / Mirror Pools
-  for (const w of level.waters) drawWaterPool(ctx, w, pal, time);
+  // 14. Shimmering Water / Mirror Pools extending cleanly down to worldBottom
+  for (const w of level.waters) {
+    drawWaterPool(ctx, w, pal, time, Math.max(w.h, worldBottom - w.y));
+  }
 }
 
 // Authentic slender curved Esplanada / Eixo Monumental modernist streetlamp!
@@ -1142,54 +1162,49 @@ function drawBuritiPalm(ctx, x, baseY, scale, t) {
   ctx.restore();
 }
 
-function drawModernistPlatform(ctx, s) {
+function drawModernistPlatform(ctx, s, drawH = s.h) {
   ctx.save();
   const style = s.style || 'concrete';
+  const h = drawH;
 
   if (style === 'grass') {
-    // Authentic Cerrado red earth (Terra Vermelha) with natural mineral strata
-    const soilG = ctx.createLinearGradient(0, s.y + 12, 0, s.y + s.h);
+    const soilG = ctx.createLinearGradient(0, s.y + 12, 0, s.y + h);
     soilG.addColorStop(0, '#a64d32');
-    soilG.addColorStop(0.45, '#8c3c24');
-    soilG.addColorStop(1, '#6b2c1a');
+    soilG.addColorStop(0.35, '#8c3c24');
+    soilG.addColorStop(1, '#5c2414');
     ctx.fillStyle = soilG;
-    ctx.fillRect(s.x, s.y + 10, s.w, s.h - 10);
+    ctx.fillRect(s.x, s.y + 10, s.w, h - 10);
 
-    // Subtle mineral texture flecks in terra vermelha
-    ctx.fillStyle = 'rgba(220, 145, 105, 0.16)';
+    ctx.fillStyle = 'rgba(220, 145, 105, 0.14)';
     for (let px = s.x + 14; px < s.x + s.w - 10; px += 38) {
       ctx.fillRect(px, s.y + 26 + ((px * 7) % 28), 10, 4);
     }
 
-    // Natural sunlit Brasília Cerrado lawn (slightly golden-sage like real Planalto grass!)
     const grassG = ctx.createLinearGradient(0, s.y, 0, s.y + 15);
     grassG.addColorStop(0, '#78ab57');
     grassG.addColorStop(0.55, '#598c44');
     grassG.addColorStop(1, '#436e34');
     ctx.fillStyle = grassG;
     ctx.fillRect(s.x, s.y, s.w, 14);
-    // Delicate natural grass tuft variation along top edge
     ctx.fillStyle = '#8abf67';
     for (let gx = s.x + 6; gx < s.x + s.w - 6; gx += 18) {
       ctx.fillRect(gx, s.y - 1.5, 6, 3);
     }
   } else if (style === 'azulejo') {
-    drawAthosBulcaoMural(ctx, s.x, s.y, s.w, s.h, s.seed || 3);
-    // Clean travertine marble top cap
+    drawAthosBulcaoMural(ctx, s.x, s.y, s.w, h, s.seed || 3);
     ctx.fillStyle = '#f7f5f0';
     ctx.fillRect(s.x - 1, s.y, s.w + 2, 9);
     ctx.fillStyle = 'rgba(72, 82, 92, 0.22)';
     ctx.fillRect(s.x, s.y + 9, s.w, 3);
   } else if (style === 'bridge') {
-    const brG = ctx.createLinearGradient(0, s.y, 0, s.y + s.h);
+    const brG = ctx.createLinearGradient(0, s.y, 0, s.y + h);
     brG.addColorStop(0, '#eef1f5');
-    brG.addColorStop(0.25, '#cfd7e0');
-    brG.addColorStop(1, '#a9b4c2');
+    brG.addColorStop(0.2, '#cfd7e0');
+    brG.addColorStop(1, '#8d99a8');
     ctx.fillStyle = brG;
-    ctx.fillRect(s.x, s.y, s.w, s.h);
+    ctx.fillRect(s.x, s.y, s.w, h);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(s.x, s.y, s.w, 5);
-    // Sleek steel cable bridge railing
     ctx.strokeStyle = 'rgba(240, 244, 248, 0.72)';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
@@ -1205,15 +1220,13 @@ function drawModernistPlatform(ctx, s) {
       ctx.stroke();
     }
   } else {
-    // Authentic exposed Brasília concrete (concreto aparente) + Calçadão de Pedra Portuguesa!
-    const concG = ctx.createLinearGradient(0, s.y, 0, s.y + s.h);
+    const concG = ctx.createLinearGradient(0, s.y, 0, s.y + h);
     concG.addColorStop(0, '#eae6dd');
-    concG.addColorStop(0.22, '#d9d3c6');
-    concG.addColorStop(1, '#bdb6a8');
+    concG.addColorStop(0.2, '#d9d3c6');
+    concG.addColorStop(1, '#9e978a');
     ctx.fillStyle = concG;
-    ctx.fillRect(s.x, s.y, s.w, s.h);
+    ctx.fillRect(s.x, s.y, s.w, h);
 
-    // Sunlit travertine & Pedra Portuguesa mosaic edge
     ctx.fillStyle = '#f8f6f1';
     ctx.fillRect(s.x, s.y, s.w, 9);
     ctx.fillStyle = 'rgba(58, 62, 68, 0.28)';
@@ -1221,44 +1234,46 @@ function drawModernistPlatform(ctx, s) {
       ctx.fillRect(px, s.y + 6, 7, 2.5);
     }
 
-    // Fine concrete architectural form seams
-    ctx.strokeStyle = 'rgba(110, 105, 96, 0.22)';
+    ctx.strokeStyle = 'rgba(110, 105, 96, 0.2)';
     ctx.lineWidth = 1;
     for (let jx = s.x + 68; jx < s.x + s.w; jx += 68) {
       ctx.beginPath();
       ctx.moveTo(jx, s.y + 9);
-      ctx.lineTo(jx, s.y + s.h);
+      ctx.lineTo(jx, s.y + h);
       ctx.stroke();
     }
   }
 
-  // Subtle architectural edge shadow instead of thick cartoon outline
-  ctx.strokeStyle = 'rgba(62, 54, 46, 0.22)';
+  ctx.strokeStyle = 'rgba(62, 54, 46, 0.2)';
   ctx.lineWidth = 1.1;
-  ctx.strokeRect(s.x, s.y, s.w, s.h);
+  ctx.strokeRect(s.x, s.y, s.w, h);
   ctx.restore();
 }
 
-function drawModernistRamp(ctx, s) {
+function drawModernistRamp(ctx, s, worldBottom = s.y + s.h + 200) {
   ctx.save();
+  const botY = Math.max(s.y + s.h, worldBottom);
   ctx.beginPath();
   if (s.slope === 'up') {
     ctx.moveTo(s.x, s.y + s.h);
     ctx.lineTo(s.x + s.w, s.y);
-    ctx.lineTo(s.x + s.w, s.y + s.h);
+    ctx.lineTo(s.x + s.w, botY);
+    ctx.lineTo(s.x, botY);
   } else {
     ctx.moveTo(s.x, s.y);
     ctx.lineTo(s.x + s.w, s.y + s.h);
-    ctx.lineTo(s.x, s.y + s.h);
+    ctx.lineTo(s.x + s.w, botY);
+    ctx.lineTo(s.x, botY);
   }
   ctx.closePath();
-  const rampG = ctx.createLinearGradient(0, s.y, 0, s.y + s.h);
-  rampG.addColorStop(0, '#f4f1ea');
-  rampG.addColorStop(1, '#d6d0c3');
+  const rampG = ctx.createLinearGradient(0, s.y, 0, botY);
+  rampG.addColorStop(0, '#f2efe8');
+  rampG.addColorStop(0.25, '#dcd6c9');
+  rampG.addColorStop(1, '#9e978a');
   ctx.fillStyle = rampG;
   ctx.fill();
 
-  // Crisp sunlit white concrete parapet lip
+  // Crisp sunlit white concrete parapet lip along slope
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 4.5;
   ctx.beginPath();
@@ -1630,22 +1645,22 @@ function drawBuoy(ctx, b) {
   ctx.restore();
 }
 
-function drawWaterPool(ctx, w, pal, time) {
+function drawWaterPool(ctx, w, pal, time, drawH = w.h) {
   ctx.save();
-  const grad = ctx.createLinearGradient(0, w.y, 0, w.y + w.h);
+  const grad = ctx.createLinearGradient(0, w.y, 0, w.y + drawH);
   grad.addColorStop(0, pal.waterTop);
   grad.addColorStop(1, pal.waterBot);
   ctx.fillStyle = grad;
-  ctx.globalAlpha = 0.8;
+  ctx.globalAlpha = 0.85;
 
   ctx.beginPath();
-  ctx.moveTo(w.x, w.y + w.h);
+  ctx.moveTo(w.x, w.y + drawH);
   ctx.lineTo(w.x, w.y + 4);
   for (let x = w.x; x <= w.x + w.w; x += 16) {
     const wave = Math.sin(x * 0.055 + time * 3.0) * 2.2;
     ctx.lineTo(x, w.y + 4 + wave);
   }
-  ctx.lineTo(w.x + w.w, w.y + w.h);
+  ctx.lineTo(w.x + w.w, w.y + drawH);
   ctx.closePath();
   ctx.fill();
 

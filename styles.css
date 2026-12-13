@@ -825,35 +825,42 @@ body.touch-active .hud-footer-hint {
     display: none;
   }
 
-  /* Compact Mobile Top HUD */
+  /* Sleek Compact Mobile Top HUD (max 2 tidy rows!) */
+  #hud {
+    padding:
+      max(8px, env(safe-area-inset-top))
+      max(10px, env(safe-area-inset-right))
+      max(10px, env(safe-area-inset-bottom))
+      max(10px, env(safe-area-inset-left));
+  }
   .hud-top {
-    gap: 6px;
+    gap: 5px;
     align-items: center;
   }
   .hud-pill {
-    padding: 5px 9px;
-    border-radius: 14px;
+    padding: 4px 8px;
+    border-radius: 13px;
     gap: 6px;
   }
   #hud-active-badge {
-    padding: 4px 8px 4px 6px;
-    gap: 8px;
+    padding: 3px 7px 3px 5px;
+    gap: 6px;
   }
   .avatar-stack {
-    width: 38px;
-    height: 38px;
+    width: 34px;
+    height: 34px;
   }
   #hud-active-img {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
     border-width: 2px;
   }
   #hud-partner-img {
-    width: 19px;
-    height: 19px;
+    width: 17px;
+    height: 17px;
   }
   #hud-active-name {
-    font-size: 12px;
+    display: none;
   }
   #hud-active-power {
     display: none;
@@ -862,18 +869,26 @@ body.touch-active .hud-footer-hint {
     padding: 5px 8px;
     font-size: 11px;
   }
+  .hud-right {
+    gap: 5px;
+    margin-left: auto;
+  }
   .hud-stage-pill {
     order: 3;
     width: 100%;
     min-width: 0;
-    padding: 5px 10px;
+    padding: 4px 10px;
     gap: 3px;
+    background: rgba(252, 248, 238, 0.84);
   }
   #hud-stage-name {
-    font-size: 11.5px;
+    font-size: 11px;
   }
   #hud-stage-sub {
     display: none;
+  }
+  .progress-track {
+    height: 5px;
   }
   .counter-chip {
     font-size: 11px;
@@ -882,13 +897,13 @@ body.touch-active .hud-footer-hint {
     display: none;
   }
   .hearts-row {
-    font-size: 13px;
+    font-size: 12.5px;
   }
   .icon-btn {
-    width: 34px;
-    height: 34px;
-    font-size: 14px;
-    border-radius: 10px;
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+    border-radius: 9px;
   }
 }
 

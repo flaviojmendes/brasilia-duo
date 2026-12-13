@@ -346,11 +346,15 @@ class BrasiliaDuoGame {
     const cssW = Math.max(320, rect.width);
     const cssH = Math.max(300, rect.height);
 
+    // Responsive uniform scale:
+    // - Portrait phones: frame ~560px virtual width so characters & monuments feel big and vivid!
+    // - Short landscape phones: frame ~540px virtual height so jump arcs are never clipped!
+    // - Desktop: crisp 1:1 scale!
     let scale = 1;
-    if (cssW < 820 || cssH < 560) {
-      const scaleForWidth = cssW / 760;
-      const scaleForHeight = cssH / 620;
-      scale = clamp(Math.min(scaleForWidth, scaleForHeight), 0.56, 0.92);
+    if (cssW < cssH && cssW < 760) {
+      scale = clamp(cssW / 560, 0.62, 0.96);
+    } else if (cssW < 860 || cssH < 560) {
+      scale = clamp(Math.min(cssW / 760, cssH / 560), 0.56, 0.95);
     }
     this.worldScale = scale;
     this.viewW = cssW / scale;
@@ -631,8 +635,11 @@ class BrasiliaDuoGame {
     this.collectedBlossoms = 0;
     this.collectedSnacks = 0;
 
+    const gY = this.level.groundY || 560;
+    const isPortrait = this.viewH > this.viewW * 1.1;
+    const groundAnchorRatio = isPortrait ? 0.68 : 0.78;
     this.camX = 0;
-    this.camY = Math.max(0, this.level.height - this.viewH);
+    this.camY = gY - this.viewH * groundAnchorRatio;
 
     if (startPlaying) {
       this.state = 'playing';
@@ -919,15 +926,18 @@ class BrasiliaDuoGame {
       }
     }
 
-    // Smooth camera framing both kids with lookahead
-    const midX = lerp(leader.x, follower.x, 0.25) + leader.facing * 95;
-    const midY = lerp(leader.y, follower.y, 0.25) - 35;
-    const targetCamX = clamp(midX - this.viewW * 0.45, 0, Math.max(0, this.level.width - this.viewW));
-    const targetCamY = clamp(
-      midY - this.viewH * 0.54,
-      Math.min(0, this.level.height - this.viewH),
-      Math.max(0, this.level.height - this.viewH)
-    );
+    // Smooth camera framing both kids with lookahead & rock-solid ground-plane anchor!
+    const gY = this.level.groundY || 560;
+    const isPortrait = this.viewH > this.viewW * 1.1;
+    const groundAnchorRatio = isPortrait ? 0.68 : 0.78;
+    const baseCamY = gY - this.viewH * groundAnchorRatio;
+
+    const midX = lerp(leader.x, follower.x, 0.25) + leader.facing * (isPortrait ? 55 : 95);
+    const midY = lerp(leader.y, follower.y, 0.25);
+    // Gently lift camera if players climb high platforms, while keeping ground solidly anchored!
+    const climbLift = Math.min(0, midY - (gY - 125));
+    const targetCamX = clamp(midX - this.viewW * 0.44, 0, Math.max(0, this.level.width - this.viewW));
+    const targetCamY = baseCamY + climbLift * 0.7;
     this.camX = lerp(this.camX, targetCamX, Math.min(1, dt * 6.5));
     this.camY = lerp(this.camY, targetCamY, Math.min(1, dt * 5.0));
 
@@ -992,10 +1002,7 @@ class BrasiliaDuoGame {
 
     ctx.clearRect(0, 0, w, h);
 
-    // 1. Brasília Sky, Sun, Clouds & Parallax Landmarks
-    drawBrasiliaBackground(ctx, w, h, this.camX, this.level, this.level.time);
-
-    // 2. World space camera transform + subtle impact shake
+    // 1. Subtle impact shake
     let sx = 0;
     let sy = 0;
     if (this.shakeTimer > 0) {
@@ -1004,10 +1011,19 @@ class BrasiliaDuoGame {
       sy = (Math.random() - 0.5) * mag;
     }
 
-    ctx.save();
-    ctx.translate(-Math.round(this.camX + sx), -Math.round(this.camY + sy));
+    const renderCamX = Math.round(this.camX + sx);
+    const renderCamY = Math.round(this.camY + sy);
+    const groundScreenY = (this.level.groundY || 560) - renderCamY;
+    const worldBottom = Math.ceil(renderCamY + h + 80);
 
-    drawLevelWorld(ctx, this.level, this.level.time);
+    // 2. Brasília Sky, Sun, Clouds & Ground-Aligned Horizon (exact match with world groundY!)
+    drawBrasiliaBackground(ctx, w, h, renderCamX, groundScreenY, this.level, this.level.time);
+
+    // 3. World space camera transform
+    ctx.save();
+    ctx.translate(-renderCamX, -renderCamY);
+
+    drawLevelWorld(ctx, this.level, this.level.time, worldBottom);
 
     if (this.state === 'playing' && this.level.hints) {
       for (const hint of this.level.hints) {
