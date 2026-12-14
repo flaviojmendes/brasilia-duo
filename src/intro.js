@@ -1,5 +1,5 @@
-import {drawCharacter} from './characters.js?v=8';
-import {createCharacter} from './physics.js?v=12';
+import {drawCharacter} from './characters.js?v=13';
+import {createCharacter} from './physics.js?v=13';
 import {drawPostcard} from './brasilia.js?v=12';
 
 const scenes = [
@@ -28,7 +28,7 @@ export function installIntro() {
     ctx.translate(x,y);
     ctx.scale(scale,scale);
     Object.assign(c,{x:-c.w/2,y:-c.h,onGround:action!=='fly',facing:dir,
-      tricycleTimer:action==='ride'?1:0,vx:action==='run'?200:0,runCycle:reduced.matches?0:time*12});
+      vx:action==='idle'?0:200,runCycle:reduced.matches?0:time*12});
     drawCharacter(ctx,c,false,reduced.matches?0:time);
     ctx.restore();
   }

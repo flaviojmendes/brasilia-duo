@@ -6,7 +6,7 @@ export const STAGE_META = [
   { id: 1, shortName: '2. Congresso Nacional', mission: 'Cross the reflecting pools to reach Congress.', parTime: 41 },
   { id: 2, shortName: '3. Parque da Cidade', mission: 'Chain spring jumps past the rocket playground.', parTime: 35 },
   { id: 3, shortName: '4. SQS 308 & Igrejinha', mission: 'Climb the balconies or open the gates together.', parTime: 42 },
-  { id: 4, shortName: '5. Ponte JK & Alvorada', mission: 'Zoom through dust devils or call the axolotls.', parTime: 49 },
+  { id: 4, shortName: '5. Ponte JK & Alvorada', mission: 'Sprint through dust devils or call the axolotls.', parTime: 49 },
 ];
 
 export function getLevelCount() {

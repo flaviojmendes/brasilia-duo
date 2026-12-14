@@ -1,4 +1,4 @@
-import {installIntro} from './intro.js?v=12';
+import {installIntro} from './intro.js?v=13';
 import {foreground, skylineOffset} from './depth.js?v=12';
 // Main game loop, camera, screen shake, floating score popups, hearts, timer, and HUD wiring
 
@@ -13,10 +13,10 @@ import {
   aabb,
   clamp,
   lerp,
-} from './physics.js?v=12';
-import { drawCharacter } from './characters.js?v=8';
+} from './physics.js?v=13';
+import { drawCharacter } from './characters.js?v=13';
 import { drawBrasiliaBackground, drawLevelWorld, drawPostcard } from './brasilia.js?v=12';
-import { createLevel, getLevelCount, STAGE_META } from './levels.js?v=12';
+import { createLevel, getLevelCount, STAGE_META } from './levels.js?v=13';
 import { SoundEngine } from './audio.js?v=6';
 
 const STORAGE_KEY = 'brasilia_duo_records_v3';
@@ -730,15 +730,15 @@ class BrasiliaDuoGame {
     this.elActiveImg.src = isGirl ? './assets/girl_avatar.png' : './assets/boy_avatar.png';
     this.elPartnerImg.src = isGirl ? './assets/boy_avatar.png' : './assets/girl_avatar.png';
     this.elActiveName.textContent = isGirl ? 'Ane' : 'José';
-    this.elActivePower.textContent = isGirl ? 'Shift: Red Tricycle Zoom' : 'Shift / X: Axolotl Squad!';
+    this.elActivePower.textContent = isGirl ? 'Shift / X: Sprint' : 'Shift / X: Axolotl Squad!';
     document.getElementById('hud-active-badge').dataset.char = this.activeId;
     if (this.elTouchAbility) {
       if (isGirl) {
         this.elTouchAbility.innerHTML = `<svg viewBox="0 0 36 28" width="32" height="26" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-          <circle cx="7" cy="20" r="5"/><circle cx="26" cy="18" r="8"/>
-          <path d="M7 20L14 12L22 9M12 9L17 19H7M9 9H15M26 18L21 3H16"/>
+          <path d="M3 9h9M1 15h8M5 21h5"/>
+          <path d="M21 2h10l-8 10h8L15 27l4-11h-7z" fill="#ffdf68" stroke-width="1.5"/>
         </svg>`;
-        this.elTouchAbility.setAttribute('aria-label', 'Red Tricycle Zoom');
+        this.elTouchAbility.setAttribute('aria-label', 'Sprint');
       } else {
         this.elTouchAbility.innerHTML = `<svg viewBox="0 0 32 24" width="30" height="22" aria-hidden="true"><path d="M5 6L1 2M9 5L9 1M23 5L23 1M27 6L31 2M27 12L31 12M5 12L1 12" stroke="#ee8e33" stroke-width="2.8" stroke-linecap="round"/><rect x="6" y="5" width="20" height="15" rx="3" fill="#b1bef5" stroke="#3b2419" stroke-width="1.8"/><rect x="10" y="10" width="3" height="3" fill="#332040"/><rect x="19" y="10" width="3" height="3" fill="#332040"/><rect x="14" y="12" width="4" height="2.2" fill="#dda6e3"/></svg>`;
         this.elTouchAbility.setAttribute('aria-label', 'Summon Axolotl Squad');
@@ -859,13 +859,13 @@ class BrasiliaDuoGame {
       if (threatRes) {
         const tx = threatRes.threat.x + threatRes.threat.w * 0.5;
         const ty = threatRes.threat.y;
-        if (threatRes.type === 'stomp' || threatRes.type === 'dash') {
+        if (threatRes.type === 'stomp' || threatRes.type === 'sprint') {
           this.stageStomps += 1;
           this.stageCollectionScore += 150;
           this.audio.playStomp();
           this._triggerShake(4, 0.14);
           this.particles.spawnSparkles(tx, ty, '#ffffff', 12);
-          this.particles.spawnPopup(tx, ty - 14, threatRes.type === 'dash' ? 'ZOOM +150!' : 'BOUNCE +150!', '#a6ffcb');
+          this.particles.spawnPopup(tx, ty - 14, threatRes.type === 'sprint' ? 'SPRINT +150!' : 'BOUNCE +150!', '#a6ffcb');
           this._syncHud();
         } else if (threatRes.type === 'hit') {
           this.hearts = Math.max(0, this.hearts - 1);

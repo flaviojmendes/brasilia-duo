@@ -1,4 +1,4 @@
-import { drawSheetCharacter } from "./poses.js?v=8";
+import { drawSheetCharacter } from "./poses.js?v=13";
 // High-craft storybook Canvas 2D character renderer
 // Faithfully modeled after both uploaded character style sheets:
 // - The Little Girl: choppy layered dark brown bob, butter-cream strapped pleated sundress, barefoot, vintage red tricycle
@@ -90,31 +90,27 @@ function drawLittleGirl(ctx, char, time, speedRatio) {
   const hairMid = '#5f412e';
   const hairHi = '#866047';
 
-  const swing = char.onGround ? Math.sin(char.runCycle) * speedRatio : (char.vy < 0 ? 0.85 : -0.45);
-  const ridingTrike = char.tricycleTimer > 0;
-
-  if (ridingTrike) {
-    drawVintageRedTricycleBack(ctx, time);
-  }
+  const pedal = Math.sin(char.runCycle) * 0.52;
+  drawVintageRedTricycleBack(ctx, char.runCycle);
 
   // Back arm
   ctx.save();
   ctx.translate(-4, -29);
-  ctx.rotate(ridingTrike ? -0.98 : -swing * 0.82 - 0.12);
+  ctx.rotate(-0.98);
   drawGirlArm(ctx, skinShade, skinMid, 0, 0, 11.5);
   ctx.restore();
 
   // Back bare leg
   ctx.save();
   ctx.translate(-3.5, -14.5);
-  ctx.rotate(ridingTrike ? Math.sin(time * 24) * 0.52 - 0.45 : -swing * 0.88);
+  ctx.rotate(pedal - 0.45);
   drawGirlBarefootLeg(ctx, skinShade, skinMid, 0, 0, 12.5);
   ctx.restore();
 
   // Front bare leg
   ctx.save();
   ctx.translate(3.5, -14.5);
-  ctx.rotate(ridingTrike ? -Math.sin(time * 24) * 0.52 - 0.45 : swing * 0.88);
+  ctx.rotate(-pedal - 0.45);
   drawGirlBarefootLeg(ctx, skinMid, skinLight, 0, 0, 12.5);
   ctx.restore();
 
@@ -200,13 +196,11 @@ function drawLittleGirl(ctx, char, time, speedRatio) {
   // Front arm
   ctx.save();
   ctx.translate(3.5, -29);
-  ctx.rotate(ridingTrike ? -0.96 : swing * 0.85 + 0.14);
+  ctx.rotate(-0.96);
   drawGirlArm(ctx, skinMid, skinLight, 0, 0, 11.5);
   ctx.restore();
 
-  if (ridingTrike) {
-    drawVintageRedTricycleFront(ctx, time);
-  }
+  drawVintageRedTricycleFront(ctx, char.runCycle);
 
   // HEAD — faithful toddler proportions & messy feathery layered dark brown bob!
   ctx.save();
@@ -329,9 +323,8 @@ function drawLittleGirl(ctx, char, time, speedRatio) {
   ctx.restore();
 }
 
-function drawVintageRedTricycleBack(ctx, time) {
+function drawVintageRedTricycleBack(ctx, spin) {
   ctx.save();
-  const spin = time * 19;
   drawDetailedWheel(ctx, -14.5, -6.8, 6.8, spin);
   ctx.strokeStyle = '#c73630';
   ctx.lineWidth = 3.6;
@@ -352,9 +345,8 @@ function drawVintageRedTricycleBack(ctx, time) {
   ctx.restore();
 }
 
-function drawVintageRedTricycleFront(ctx, time) {
+function drawVintageRedTricycleFront(ctx, spin) {
   ctx.save();
-  const spin = time * 19;
   drawDetailedWheel(ctx, 15.2, -9.8, 9.8, spin);
   ctx.strokeStyle = '#c73630';
   ctx.lineWidth = 3.2;

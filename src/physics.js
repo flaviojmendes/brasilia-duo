@@ -43,7 +43,7 @@ export function createCharacter(id, x, y) {
     abilityActive: false,
     abilityTimer: 0,
     abilityCooldown: 0,
-    tricycleTimer: 0, // Girl's red tricycle turbo dash
+    sprintTimer: 0, // Ane’s Sprint
     summonTimer: 0, // Boy's Axolotl Squad summon animation
     glideActive: false,
     // Companion AI state
@@ -363,10 +363,10 @@ export function stepCharacterPhysics(char, input, level, dt, particles, audio, p
   }
 
   // Special abilities
-  // Girl: Red Tricycle Turbo Dash (Shift / X)
+  // Ane: Sprint (Shift / X)
   if (char.id === 'girl') {
     if (input.abilityJustPressed && char.abilityCooldown <= 0) {
-      char.tricycleTimer = 0.55;
+      char.sprintTimer = 0.55;
       char.abilityCooldown = 1.15;
       const dir = input.move !== 0 ? Math.sign(input.move) : char.facing;
       char.facing = dir;
@@ -378,8 +378,8 @@ export function stepCharacterPhysics(char, input, level, dt, particles, audio, p
       audio.playDash();
       particles.spawnDust(char.x + char.w * 0.5, char.y + char.h, 8);
     }
-    if (char.tricycleTimer > 0) {
-      char.tricycleTimer -= dt;
+    if (char.sprintTimer > 0) {
+      char.sprintTimer -= dt;
       if (Math.random() < 0.5) {
         particles.spawnSpeedLine(char.x + char.w * 0.5 - char.facing * 18, char.y + char.h * 0.65, -char.facing);
       }
@@ -410,12 +410,12 @@ export function stepCharacterPhysics(char, input, level, dt, particles, audio, p
     char.idleTime += dt;
   }
 
-  const speedMult = char.tricycleTimer > 0 ? 1.58 : 1.0;
+  const speedMult = char.sprintTimer > 0 ? 1.58 : 1.0;
   const targetVx = moveDir * char.maxSpeed * speedMult;
   const accelRate = char.onGround ? char.accel : char.airAccel;
 
-  if (char.tricycleTimer > 0 && moveDir === 0) {
-    // Keep zooming during tricycle burst
+  if (char.sprintTimer > 0 && moveDir === 0) {
+    // Keep sprinting when the direction button is released
     char.vx = lerp(char.vx, char.facing * 490, Math.min(1, dt * 8));
   } else if (moveDir !== 0) {
     // Extra snappy turn-around
@@ -1010,9 +1010,9 @@ export function checkLeaderThreats(leader, level) {
       continue;
     }
 
-    if (th.type === 'whirlwind' && leader.tricycleTimer > 0) {
+    if (th.type === 'whirlwind' && leader.sprintTimer > 0) {
       th.stunTimer = 6.5;
-      return { type: 'dash', threat: th };
+      return { type: 'sprint', threat: th };
     }
 
     // Quero-Quero birds can be stomped from above!

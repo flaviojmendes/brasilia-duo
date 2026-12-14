@@ -10,7 +10,7 @@ Choose **Watch story** to replay the opening. The game skips autoplay when reduc
 ## Features
 - **Always-Together Duo Gameplay:** Control either character while your partner smoothly follows, hops gaps & threats, helps press 2x Duo switches, and lets you bounce off their shoulders for a team boost. Switch control anytime (`Tab` / `E` or the touch `⇄` button).
 - **Distinct Character Abilities:**
-  - **Ane** *Red Tricycle Zoom* (`Shift` / `X` / `🚲`) lets Ane race through dust devils and stun them.
+  - **Ane** stays on her red tricycle, even during jumps. Use **Sprint** (`Shift`, `X`, or ⚡) to accelerate and stun dust devils.
   - **José:** *Axolotl Squad* (`Shift` / `X`) — summons a squad of helper axolotls that seek out and knock out enemies (+150 pts) and help grab blossoms.
 - **Brasília Threats, Friendly Capybaras & Checkpoints:**
   - Dodge or bounce atop patrolling **Quero-Quero** birds (`+150 pts`) and leap over swirling **Redemoinho do Cerrado** dust devils.

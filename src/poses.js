@@ -60,6 +60,10 @@ function loadPoses(id, url) {
       c.drawImage(image, 0, 0);
       maskPaper(sprite, name);
       frames[name] = sprite;
+      if (name === 'ride') {
+        const portrait = document.querySelector('#ane-portrait');
+        portrait?.getContext('2d').drawImage(sprite, 66, 0, 252, 256, 0, 0, 252, 256);
+      }
       if (name === 'run') {
         // The airborne silhouette includes both of the original outstretched legs.
         const jump = document.createElement('canvas');
@@ -135,7 +139,7 @@ function drawLeg(ctx, girl, phase, far, lift) {
 export function drawSheetCharacter(ctx, char, time) {
   const frames = sprites[char.id];
   if (!frames.idle) return false;
-  const riding = char.tricycleTimer > 0;
+  const riding = char.id === 'girl';
   const airborne = !char.onGround;
   const moving = !riding && (airborne || Math.abs(char.vx) > 24 || char.summonTimer > 0);
   const frame = riding ? frames.ride : airborne ? frames.jump : moving ? frames.run : frames.idle;
@@ -147,7 +151,11 @@ export function drawSheetCharacter(ctx, char, time) {
   ctx.save();
   ctx.imageSmoothingQuality = 'high';
   ctx.scale(char.facing * (1 + (char.scaleX-1)*.52), 1 + (char.scaleY-1)*.52);
-  if (airborne && !riding) {
+  if (riding) {
+    if (airborne) ctx.rotate(phase * .26);
+    else if (char.sprintTimer > 0) ctx.rotate(-.08);
+    if (Math.abs(char.vx) > 24) ctx.translate(0, -(Math.sin(char.runCycle) ** 2));
+  } else if (airborne) {
     ctx.rotate(phase * .19);
   } else if (moving) {
     drawLeg(ctx, girl, phase + Math.PI, true, lift);
@@ -155,7 +163,7 @@ export function drawSheetCharacter(ctx, char, time) {
     ctx.translate(0,-lift);
     ctx.rotate(.035 * Math.sin(phase) + (char.summonTimer > 0 ? -.14 : 0));
   } else {
-    ctx.scale(1, 1 + .009*Math.sin(time*(riding ? 32 : 3.3) + (girl ? 0 : 1.5)));
+    ctx.scale(1, 1 + .009*Math.sin(time*3.3 + (girl ? 0 : 1.5)));
   }
   ctx.drawImage(frame, -192*scale, -252*scale, 384*scale, 256*scale);
   if (frame === frames.idle && (char.isBlinking || char.expression === 'laugh')) {
