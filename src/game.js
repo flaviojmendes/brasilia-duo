@@ -13,7 +13,7 @@ import {
   aabb,
   clamp,
   lerp,
-} from './physics.js?v=13';
+} from './physics.js?v=14';
 import { drawCharacter } from './characters.js?v=13';
 import { drawBrasiliaBackground, drawLevelWorld, drawPostcard } from './brasilia.js?v=12';
 import { createLevel, getLevelCount, STAGE_META } from './levels.js?v=13';
@@ -294,8 +294,7 @@ class BrasiliaDuoGame {
     this.activeId = 'girl';
     this.level = createLevel(0);
     this.chars = {};
-    this.trail = [];
-    this.trailTimer = 0;
+    this.jumpTrail = [];
 
     // Health, Checkpoints, Timer & Score!
     this.maxHearts = 3;
@@ -628,8 +627,7 @@ class BrasiliaDuoGame {
       girl: createCharacter('girl', activeId === 'girl' ? sx + 26 : sx - 28, sy),
       boy: createCharacter('boy', activeId === 'boy' ? sx + 26 : sx - 28, sy),
     };
-    this.trail = [];
-    this.trailTimer = 0;
+    this.jumpTrail = [];
 
     this.hearts = this.maxHearts;
     this.stageElapsed = 0;
@@ -666,9 +664,12 @@ class BrasiliaDuoGame {
   swapCharacter() {
     if (this.state !== 'playing') return;
     this.activeId = this.activeId === 'girl' ? 'boy' : 'girl';
-    this.trail = [];
+    this.jumpTrail = [];
     const leader = this.chars[this.activeId];
     const partner = this.chars[this.activeId === 'girl' ? 'boy' : 'girl'];
+    partner.sprintTimer = 0;
+    partner.catchupTimer = 0;
+    partner.lastLanding = null;
     setExpression(leader, 'laugh', 0.65);
     setExpression(partner, 'curious', 0.55);
     this.particles.spawnSparkles(
@@ -704,7 +705,9 @@ class BrasiliaDuoGame {
     follower.vx = 0;
     follower.vy = 0;
     follower.catchupArc = null;
-    this.trail = [];
+    follower.catchupTimer = 0;
+    follower.lastLanding = null;
+    this.jumpTrail = [];
     this.audio.playRespawn();
     this.particles.spawnSparkles(rx + 20, ry + 20, '#ffe066', 18);
     this.particles.spawnPopup(rx + 20, ry - 18, 'CHECKPOINT RESPAWN!', '#ffe066');
@@ -808,25 +811,14 @@ class BrasiliaDuoGame {
 
       stepCharacterPhysics(leader, playerInput, this.level, dt, this.particles, this.audio, follower);
 
-      // Record breadcrumbs for Always-Together companion AI
-      const leaderJumped = prevOnGround && !leader.onGround && leader.vy < -150;
-      this.trailTimer -= dt;
-      if (leaderJumped || this.trailTimer <= 0) {
-        const last = this.trail[this.trail.length - 1];
-        if (!last || leaderJumped || Math.hypot(leader.x - last.x, leader.y - last.y) > 18) {
-          this.trail.push({
-            x: leader.x,
-            y: leader.y,
-            jumped: leaderJumped,
-            onGround: leader.onGround,
-          });
-          if (this.trail.length > 90) this.trail.shift();
-        }
-        this.trailTimer = 0.06;
+      // Save takeoffs only. Ordinary movement tracks the leader directly.
+      if (prevOnGround && !leader.onGround && leader.vy < -150 &&
+          !leader.springLaunch && !leader.catchupArc && Math.abs(leader.vx) > 40) {
+        this.jumpTrail.push({ x: leader.x, dir: Math.sign(leader.vx), time: this.level.time });
       }
-
-      const aiInput = computeCompanionInput(follower, leader, this.trail, this.level, dt);
-      stepCharacterPhysics(follower, aiInput, this.level, dt, this.particles, this.audio, leader);
+      const aiInput = computeCompanionInput(follower, leader, this.jumpTrail, this.level, dt);
+      // Shoulder boosts are deliberate player actions.
+      stepCharacterPhysics(follower, aiInput, this.level, dt, this.particles, this.audio, null);
 
       // Checkpoints!
       for (const cp of (this.level.checkpoints || [])) {

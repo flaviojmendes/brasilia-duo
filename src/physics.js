@@ -50,6 +50,7 @@ export function createCharacter(id, x, y) {
     catchupTimer: 0,
     catchupArc: null,
     aiJumpCooldown: 0,
+    lastLanding: null,
     stepDustTimer: 0,
     // Character tuning (subtle, both feel joyful & crisp)
     maxSpeed: isGirl ? 335 : 310,
@@ -830,105 +831,101 @@ export function computeCompanionInput(follower, leader, trail, level, dt) {
     dropDown: false,
   };
 
-  if (follower.catchupArc) return input;
-
-  // Desired follow spot: ~56px behind the leader's facing direction
-  const followDist = 56;
-  let targetX = leader.x - leader.facing * followDist;
-  let targetY = leader.y;
-
-  // Use breadcrumb trail when leader is far or on different elevation
-  const distToLeader = Math.hypot(leader.x - follower.x, leader.y - follower.y);
-  let trailNode = null;
-  if (trail.length > 0 && distToLeader > 75) {
-    // Pick a breadcrumb slightly ahead of follower along leader's path
-    for (let i = Math.max(0, trail.length - 45); i < trail.length; i++) {
-      const n = trail[i];
-      const d = Math.hypot(n.x - follower.x, n.y - follower.y);
-      if (d > 38 && d < 220) {
-        trailNode = n;
-        break;
-      }
-    }
-    if (!trailNode) trailNode = trail[Math.max(0, trail.length - 8)];
+  if (leader.onGround && leader.groundRef?.w && !leader.catchupArc) {
+    follower.lastLanding = { floor: leader.groundRef, x: leader.x };
   }
-
-  // If leader is standing near a Duo button, try to step onto the button too!
-  for (const btn of level.buttons) {
-    if (btn.requiredWeight > 1) {
-      const dLeader = Math.hypot((leader.x + leader.w * 0.5) - (btn.x + btn.w * 0.5), leader.y - btn.y);
-      if (dLeader < 110 && Math.abs(follower.y - btn.y) < 120) {
-        targetX = btn.x + btn.w * 0.5 - follower.w * 0.5 + (leader.x < btn.x + btn.w * 0.5 ? 12 : -12);
-        targetY = btn.y - follower.h;
-        trailNode = null;
-        break;
-      }
-    }
+  // Recover on the last platform crossed by the player. Keep tracking
+  // its movement during the hop, including when the player jumps again.
+  if (follower.catchupArc && follower.lastLanding && !leader.catchupArc) {
+    const { floor, x } = follower.lastLanding;
+    const arc = follower.catchupArc;
+    arc.ex = clamp(x - Math.sign(x - arc.sx) * 44, floor.x, floor.x + floor.w - follower.w);
+    arc.ey = floor.y - follower.h;
   }
-
-  if (trailNode) {
-    targetX = trailNode.x;
-    targetY = trailNode.y;
-  }
-
-  // Emergency joyful Catch-up Hop if ever separated too far (> 400px)
-  if (distToLeader > 410 && leader.onGround) {
-    follower.catchupArc = {
-      sx: follower.x,
-      sy: follower.y,
-      ex: clamp(leader.x - leader.facing * 42, 16, level.width - 48),
-      ey: leader.y,
-      t: 0,
-      dur: 0.48,
-    };
+  if (follower.catchupArc || leader.catchupArc) {
+    trail.length = 0;
     return input;
   }
 
-  const dx = targetX - follower.x;
-  const dy = targetY - follower.y;
+  const gap = leader.x - follower.x;
+  const distance = Math.abs(gap);
+  const dir = Math.sign(gap);
+  const height = follower.y - leader.y;
+  const floor = leader.groundRef;
+  const grounded = leader.onGround && floor;
+  const approaching = dir * leader.vx > 0;
+  // Stay on the same side through small turns. Let the player pass before
+  // following a reversal, and brake before reaching the resting distance.
+  let spacing = 56;
+  if (grounded && floor.w) {
+    const edge = dir > 0 ? floor.x : floor.x + floor.w - follower.w;
+    spacing = Math.min(spacing, Math.max(0, dir * (leader.x - edge)));
+  }
+  let target = leader.x - dir * spacing;
+  let assisting = false;
+  for (const btn of level.buttons) {
+    if (btn.requiredWeight < 2 || !grounded || Math.abs(leader.y + leader.h - btn.y) > 10) continue;
+    if (leader.x + leader.w < btn.x || leader.x > btn.x + btn.w) continue;
+    if (level.gates.some(g => g.id === btn.targetGate && g.latchedOpen)) continue;
+    target = clamp(leader.x - dir * 44, btn.x, btn.x + btn.w - follower.w);
+    assisting = true;
+    break;
+  }
 
-  // Horizontal steering with smooth deadzone so companion doesn't jitter
-  if (Math.abs(dx) > 16) {
-    const speedScale = clamp(Math.abs(dx) / 55, 0.45, 1.0);
-    input.move = Math.sign(dx) * speedScale;
-  } else if (distToLeader < 85 && follower.onGround && leader.onGround) {
-    // Look warmly toward leader when idle together
-    if (follower.idleTime > 0.7 && leader.idleTime > 0.7) {
-      follower.facing = leader.x >= follower.x ? 1 : -1;
-      if (follower.heartTimer <= 0 && Math.random() < dt * 0.5) {
-        follower.heartTimer = 4.2;
-        setExpression(follower, 'laugh', 1.0);
-        setExpression(leader, 'laugh', 1.0);
-      }
+  // Recover once on a known landing instead of jumping back over a gap.
+  const stuck = grounded && distance > 90 && Math.abs(follower.vx) < 10 && follower.onGround;
+  follower.catchupTimer = stuck ? follower.catchupTimer + dt : 0;
+  if (grounded && (distance > 360 || follower.catchupTimer > .85 || height > 175)) {
+    const landing = floor.w ? clamp(target, floor.x, floor.x + floor.w - follower.w) : leader.x;
+    follower.catchupArc = {
+      sx: follower.x, sy: follower.y, ex: landing, ey: leader.y, t: 0, dur: .38,
+    };
+    follower.onGround = false;
+    follower.groundRef = null;
+    follower.catchupTimer = 0;
+    trail.length = 0;
+    return input;
+  }
+
+  const dx = target - follower.x;
+  const ahead = approaching && distance >= spacing - 14;
+  const room = assisting || distance > spacing + 6 || ahead;
+  if (room) {
+    const speed = (ahead ? leader.vx : 0) + dx * 6;
+    // A small speed reserve lets José keep up with Ane on long runs.
+    input.move = clamp(speed / follower.maxSpeed, -1.22, 1.22);
+    if ((!assisting && input.move * dir < 0) || Math.abs(speed) < 12) input.move = 0;
+  }
+  if (!input.move && distance < 85 && follower.onGround && grounded &&
+      follower.idleTime > .7 && leader.idleTime > .7) {
+    if (dir) follower.facing = dir;
+    if (follower.heartTimer <= 0 && Math.random() < dt * .5) {
+      follower.heartTimer = 4.2;
+      setExpression(follower, 'laugh', .9);
+      setExpression(leader, 'laugh', .9);
     }
   }
 
-  // Smart Jump Decisions:
-  const wantsJump =
-    follower.aiJumpCooldown <= 0 &&
-    follower.onGround &&
-    (
-      // 1. Breadcrumb recorded a jump near here
-      (trailNode && trailNode.jumped && Math.abs(trailNode.x - follower.x) < 55) ||
-      // 2. Target / leader is noticeably higher
-      (dy < -42 && Math.abs(dx) < 160) ||
-      // 3. Wall / crate obstacle immediately ahead
-      hasWallAhead(follower, Math.sign(dx), level) ||
-      // 4. Gap / pit immediately ahead while moving
-      (Math.abs(dx) > 28 && hasGapAhead(follower, Math.sign(dx), level)) ||
-      // 5. Threat immediately ahead — leap gracefully over it!
-      hasThreatAhead(follower, Math.sign(dx), level)
-    );
-
-  if (wantsJump) {
-    input.jumpJustPressed = true;
-    input.jumpHeld = true;
-    follower.aiJumpCooldown = 0.28;
-  } else if (!follower.onGround && follower.vy < 0 && dy < -10) {
-    input.jumpHeld = true;
+  // Consume each takeoff once, discarding points behind us or on an old route.
+  while (trail.length) {
+    const point = trail[0];
+    if (level.time - point.time < 1.3 && point.dir === dir &&
+        (point.x - follower.x) * dir >= -16) break;
+    trail.shift();
   }
-
-  // Boy companion automatically summons helper axolotls when a threat is very close? Keep summon player-triggered!
+  const moving = input.move * dir > 0 && !assisting;
+  const takeoff = trail[0] && (trail[0].x - follower.x) * dir <= 8;
+  const climb = grounded && height > 42 && height <= 145 && distance < 155;
+  const crossing = distance > 72 && hasGapAhead(follower, dir, level);
+  if (follower.onGround && follower.aiJumpCooldown <= 0 &&
+      (climb || (moving && (takeoff || crossing || hasWallAhead(follower, dir, level) ||
+        hasThreatAhead(follower, dir, level))))) {
+    if (takeoff) trail.shift();
+    input.jumpJustPressed = true;
+    follower.aiJumpCooldown = .32;
+  }
+  input.jumpHeld = input.jumpJustPressed || (!follower.onGround && follower.vy < 0);
+  input.dropDown = grounded && height < -45 && level.oneways.includes(follower.groundRef);
   return input;
 }
 

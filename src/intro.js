@@ -1,5 +1,5 @@
 import {drawCharacter} from './characters.js?v=13';
-import {createCharacter} from './physics.js?v=13';
+import {createCharacter} from './physics.js?v=14';
 import {drawPostcard} from './brasilia.js?v=12';
 
 const scenes = [
