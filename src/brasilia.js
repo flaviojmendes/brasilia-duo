@@ -1,4 +1,4 @@
-import {makeCamera, promenade, deck, monument, shadow, actorShadow, bridge} from './depth.js?v=10';
+import {makeCamera, promenade, deck, monument, shadow, actorShadow, bridge} from './depth.js?v=11';
 // Realistic, painterly architectural rendering of Brasília, Brazil
 // Natural Planalto Central light, exposed white concrete (concreto aparente),
 // Pedra Portuguesa paving, Oscar Niemeyer monuments, Athos Bulcão tiles, and real Cerrado flora

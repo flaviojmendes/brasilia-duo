@@ -1,4 +1,4 @@
-import {foreground, skylineOffset} from './depth.js?v=10';
+import {foreground, skylineOffset} from './depth.js?v=11';
 // Main game loop, camera, screen shake, floating score popups, hearts, timer, and HUD wiring
 
 import {
@@ -12,13 +12,13 @@ import {
   aabb,
   clamp,
   lerp,
-} from './physics.js?v=10';
+} from './physics.js?v=11';
 import { drawCharacter } from './characters.js?v=8';
-import { drawBrasiliaBackground, drawLevelWorld, drawPostcard } from './brasilia.js?v=10';
-import { createLevel, getLevelCount, STAGE_META } from './levels.js?v=10';
+import { drawBrasiliaBackground, drawLevelWorld, drawPostcard } from './brasilia.js?v=11';
+import { createLevel, getLevelCount, STAGE_META } from './levels.js?v=11';
 import { SoundEngine } from './audio.js?v=6';
 
-const STORAGE_KEY = 'brasilia_duo_records_v2';
+const STORAGE_KEY = 'brasilia_duo_records_v3';
 
 function formatTime(sec) {
   const s = Math.max(0, sec);
@@ -727,7 +727,7 @@ class BrasiliaDuoGame {
 
     this.elActiveImg.src = isGirl ? './assets/girl_avatar.png' : './assets/boy_avatar.png';
     this.elPartnerImg.src = isGirl ? './assets/boy_avatar.png' : './assets/girl_avatar.png';
-    this.elActiveName.textContent = isGirl ? 'The Little Girl' : 'The Little Boy';
+    this.elActiveName.textContent = isGirl ? 'Grandma' : 'José';
     this.elActivePower.textContent = isGirl ? 'Shift: Red Tricycle Zoom' : 'Shift / X: Axolotl Squad!';
     document.getElementById('hud-active-badge').dataset.char = this.activeId;
     if (this.elTouchAbility) {
@@ -982,9 +982,9 @@ class BrasiliaDuoGame {
     this._refreshStagePills();
 
     const isLast = this.stageIndex + 1 >= getLevelCount();
-    this.elClearTitle.textContent = isLast ? 'Brasília Adventure Complete!' : `${this.level.name} Cleared!`;
+    this.elClearTitle.textContent = isLast ? 'Brasília Is Safe!'  : `${this.level.name} Cleared!`;
     this.elClearDesc.textContent = isLast
-      ? `You conquered all 5 Brasília landmarks! Total Adventure Score: ${this.totalRunScore.toLocaleString()} pts!`
+      ? `You and Grandma conquered all 5 Brasília landmarks! Total Adventure Score: ${this.totalRunScore.toLocaleString()} pts!`
       : `Time: ${formatTime(this.stageElapsed)} (Par ${this.level.parTime}s)${isNewBest ? ' · 🏆 New Record!' : ''}`;
 
     this.elClearStars.innerHTML =

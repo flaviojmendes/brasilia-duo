@@ -1,12 +1,15 @@
 # Brasília Duo
 
-A mobile-friendly 2.5D HTML5 Canvas platformer where you choose between two young explorers — **The Little Girl** and **The Little Boy** (with his blue axolotl plush) — who stay together across five handcrafted Brasília, Brazil stages.
+A mobile-friendly 2.5D HTML5 Canvas platformer where you choose between two young explorers — José and his grandmother, first met when he travels back in time to her childhood — who stay together across five handcrafted Brasília, Brazil stages.
+
+## Story
+José was born in Ireland in 2019. His grandmother grew up in Rio de Janeiro and moved to Brasília in the 1960s. A mysterious time crossing brings the boy to the Brasília of her childhood. Together, they protect the city from strange creatures.
 
 ## Features
 - **Always-Together Duo Gameplay:** Control either character while your partner smoothly follows, hops gaps & threats, helps press 2x Duo switches, and lets you bounce off their shoulders for a team boost. Switch control anytime (`Tab` / `E` or the touch `⇄` button).
 - **Distinct Character Abilities:**
-  - **The Little Girl:** *Red Tricycle Zoom* (`Shift` / `X` / `🚲`) and nimble jumps.
-  - **The Little Boy:** *Axolotl Squad* (`Shift` / `X`) — summons a squad of helper axolotls that seek out and knock out enemies (+150 pts) and help grab blossoms.
+  - **Grandma as a girl:** *Red Tricycle Zoom* (`Shift` / `X` / `🚲`) and nimble jumps.
+  - **José:** *Axolotl Squad* (`Shift` / `X`) — summons a squad of helper axolotls that seek out and knock out enemies (+150 pts) and help grab blossoms.
 - **Brasília Threats, Friendly Capybaras & Checkpoints:**
   - Dodge or bounce atop patrolling **Quero-Quero** birds (`+150 pts`) and leap over swirling **Redemoinho do Cerrado** dust devils.
   - Bounce off sleepy **Capybaras**, activate **Marco do Plano Piloto** checkpoints, and protect your 3 shared hearts (`❤❤❤`).

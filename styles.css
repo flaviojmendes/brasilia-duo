@@ -403,6 +403,20 @@ html, body {
   color:white;
   box-shadow:0 3px #0e345e;
 }
+.story-card {
+  max-width:790px !important;
+  margin:0 auto 10px !important;
+  padding:12px 18px;
+  border:1px solid #e8d9bd;
+  border-radius:14px;
+  background:linear-gradient(135deg,#fff3d8,#fffaf0 55%,#e9f5f2);
+  color:#344c61;
+  text-align:left;
+  font-size:clamp(12px,1.35vw,15px);
+  line-height:1.45;
+  box-shadow:0 3px 12px #20395412;
+}
+.story-card p+p {margin-top:5px}
 .game-tagline {
   color:#35516b;
   font-size:15px;
@@ -832,7 +846,21 @@ body.touch-active .hud-footer-hint {
 @media (max-height:480px) {
   .postcard {flex-basis:94px;padding-top:4px}
   .game-title {font-size:31px;margin-top:0}
-  .game-tagline {display:none}
+  .story-card {
+  max-width:790px !important;
+  margin:0 auto 10px !important;
+  padding:12px 18px;
+  border:1px solid #e8d9bd;
+  border-radius:14px;
+  background:linear-gradient(135deg,#fff3d8,#fffaf0 55%,#e9f5f2);
+  color:#344c61;
+  text-align:left;
+  font-size:clamp(12px,1.35vw,15px);
+  line-height:1.45;
+  box-shadow:0 3px 12px #20395412;
+}
+.story-card p+p {margin-top:5px}
+.game-tagline {display:none}
   .char-portrait-wrap {width:48px;height:74px}
   .departures {padding-block:8px 12px}
   .stage-pill {font-size:11px;padding:6px}
@@ -852,7 +880,21 @@ body.touch-active .hud-footer-hint {
   .stage-pill {font-size:10px;padding:8px 4px;max-width:48%}
   .char-portrait-wrap {width:52px;height:80px}
   .char-card {gap:12px;padding:6px 10px}
-  .game-tagline {font-size:12px}
+  .story-card {
+  max-width:790px !important;
+  margin:0 auto 10px !important;
+  padding:12px 18px;
+  border:1px solid #e8d9bd;
+  border-radius:14px;
+  background:linear-gradient(135deg,#fff3d8,#fffaf0 55%,#e9f5f2);
+  color:#344c61;
+  text-align:left;
+  font-size:clamp(12px,1.35vw,15px);
+  line-height:1.45;
+  box-shadow:0 3px 12px #20395412;
+}
+.story-card p+p {margin-top:5px}
+.game-tagline {font-size:12px}
   .play-cta {padding:4px 12px}
 }
 @media (min-width:761px) and (max-width:1180px) {

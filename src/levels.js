@@ -150,11 +150,11 @@ const flowers = (...points) => points.map(([x, rise]) => ({ type: 'blossom', x, 
 // Start with a low arc, then teach the fountain launch on dry ground.
 function buildStage1Esplanada() {
   return {
-    ...course(0, 'morning', 3360, 'CATEDRAL'),
-    decorations: [tree(270), landmark('museu', 870, .85), tree(1760), landmark('catedral', 3210, 1.14)],
+    ...course(0, 'morning', 4200, 'CATEDRAL'),
+    decorations: [tree(270), landmark('museu', 870, .85), tree(1760), landmark('catedral', 4210, 1.14), tree(3770)],
     solids: [
       lawn(0, 940), floor(940, 1390), floor(1390, 1620, 85),
-      lawn(1620, 2230), floor(2410, 2660, 70), lawn(2660, 3100), floor(3100, 3600),
+      lawn(1620, 2230), floor(2410, 2660, 70), lawn(2660, 3100), floor(3100, 3600), lawn(3600, 4010), floor(4010, 4440, 65),
     ],
     fountains: [jet(1160), jet(2148)],
     waters: [pool(2230, 2410)],
@@ -164,7 +164,7 @@ function buildStage1Esplanada() {
       ...flowers([395, 35], [495, 121], [590, 154], [690, 106], [802, 35]),
       ...flowers([1080, 35], [1200, 140], [1310, 215]), snack(1470, 125),
       ...flowers([2050, 35], [2205, 147], [2320, 213], [2500, 108]),
-      ...flowers([2780, 112], [2870, 155], [2970, 95]), snack(3080, 38, 'sushi'),
+      ...flowers([2780, 112], [2870, 155], [2970, 95]), snack(3080, 38, 'sushi'), ...flowers([3450, 38], [3610, 126], [3720, 186], [3830, 102], [3970, 38], [4070, 150]),
     ],
   };
 }
@@ -172,9 +172,9 @@ function buildStage1Esplanada() {
 // Two reflecting pools. The second crossing adds a third lift.
 function buildStage2Congresso() {
   return {
-    ...course(1, 'afternoon', 3540, 'CONGRESSO'),
-    decorations: [tree(290), landmark('bandeira', 1560), landmark('congresso', 3380, 1.1)],
-    solids: [lawn(0, 610), floor(1200, 1450, 50), floor(1450, 2080), floor(2930, 3780)],
+    ...course(1, 'afternoon', 4520, 'CONGRESSO'),
+    decorations: [tree(290), landmark('bandeira', 1560), landmark('congresso', 4470, 1.1), tree(3930)],
+    solids: [lawn(0, 610), floor(1200, 1450, 50), floor(1450, 2080), floor(2930, 3780), lawn(3780, 4250), floor(4250, 4770, 60)],
     waters: [pool(610, 1200), pool(2080, 2930)],
     movingPlatforms: [
       lift(675, 18, 733, 78), lift(945, 95, 993, 34, Math.PI),
@@ -186,7 +186,7 @@ function buildStage2Congresso() {
       ...flowers([522, 35], [652, 151], [800, 115], [930, 202], [1042, 134]), snack(1290, 92),
       ...flowers([1685, 109], [1790, 156], [1900, 102]),
       ...flowers([2010, 35], [2140, 150], [2260, 125], [2390, 215]),
-      snack(2520, 175, 'sushi'), ...flowers([2660, 205], [2790, 140], [2940, 70]),
+      snack(2520, 175, 'sushi'), ...flowers([2660, 205], [2790, 140], [2940, 70], [3350, 42], [3660, 135], [3810, 185], [3960, 95], [4110, 45], [4290, 155]),
     ],
   };
 }
@@ -194,8 +194,8 @@ function buildStage2Congresso() {
 // The first three pads are one running stride apart at full bounce speed.
 function buildStage3ParqueCidade() {
   return {
-    ...course(2, 'midday', 3650, 'TORRE DE TV'),
-    decorations: [landmark('foguetinho', 320, .85), tree(1540), tree(2370), landmark('torre', 3500)],
+    ...course(2, 'midday', 4650, 'TORRE DE TV'),
+    decorations: [landmark('foguetinho', 320, .85), tree(1540), tree(2370), landmark('torre', 4600), tree(4010)],
     solids: [lawn(0, 1730), floor(1730, 2090), lawn(2090, 2760), floor(2950, 3160, 88), lawn(3160, 3890)],
     trampolines: [spring(480), spring(790), spring(1100, 820), spring(2644, 825)],
     capybaras: [{ x: 1800, y: G - 32, power: 815 }],
@@ -206,7 +206,7 @@ function buildStage3ParqueCidade() {
     collectibles: [
       ...flowers([360, 36], [585, 184], [670, 220], [760, 150], [900, 184], [985, 220], [1070, 150]),
       snack(1300, 265), ...flowers([1420, 140], [1710, 38], [1850, 164]), snack(2075, 193, 'sushi'),
-      ...flowers([2330, 152], [2590, 35], [2760, 203], [2850, 257], [3040, 127], [3310, 150]),
+      ...flowers([2330, 152], [2590, 35], [2760, 203], [2850, 257], [3040, 127], [3310, 150], [3650, 42], [3850, 136], [4010, 185], [4160, 92], [4300, 210], [4430, 125]),
     ],
   };
 }
@@ -215,9 +215,9 @@ function buildStage3ParqueCidade() {
 // the gates at street level. The second switch needs both partners.
 function buildStage4SQS308() {
   return {
-    ...course(3, 'golden', 3540, 'IGREJINHA'),
-    decorations: [landmark('superquadra', 750), tree(1580), landmark('superquadra', 2300), landmark('igrejinha', 3390, 1.1)],
-    solids: [lawn(0, 430), floor(430, 1440), lawn(1440, 1910), floor(1910, 2900), lawn(2900, 3780)],
+    ...course(3, 'golden', 4500, 'IGREJINHA'),
+    decorations: [landmark('superquadra', 750), tree(1580), landmark('superquadra', 2300), landmark('igrejinha', 4410, 1.1), tree(3950)],
+    solids: [lawn(0, 430), floor(430, 1440), lawn(1440, 1910), floor(1910, 2900), lawn(2900, 3780), floor(3780, 4180, 54), lawn(4180, 4750)],
     oneways: [balcony(470, 84), balcony(710, 173), balcony(955, 230, 195),
       balcony(1930, 86, 190), balcony(2150, 178, 210), balcony(2400, 251, 234)],
     buttons: [
@@ -233,20 +233,20 @@ function buildStage4SQS308() {
     collectibles: [
       ...flowers([365, 35], [550, 122], [790, 211]), snack(1050, 270),
       ...flowers([1190, 165], [1320, 42], [1710, 151], [2045, 124], [2270, 216]),
-      snack(2535, 292, 'sushi'), ...flowers([2640, 184], [2740, 65], [2990, 117], [3100, 156], [3210, 103]),
+      snack(2535, 292, 'sushi'), ...flowers([2640, 184], [2740, 65], [2990, 117], [3100, 156], [3210, 103], [3530, 36], [3750, 132], [3890, 192], [4040, 78], [4210, 144]),
     ],
   };
 }
 
 function buildStage5PonteJK() {
   return {
-    ...course(4, 'sunset', 4010, 'ALVORADA!'),
-    decorations: [{ type: 'buriti', x: 260, y: G }, landmark('alvorada', 3840, 1.12)],
-    solids: [floor(0, 540), floor(1310, 1790), floor(2400, 2900), floor(3640, 4250)],
+    ...course(4, 'sunset', 5200, 'ALVORADA!'),
+    decorations: [{ type: 'buriti', x: 260, y: G }, landmark('alvorada', 5210, 1.12), { type: 'buriti', x: 4650, y: G }],
+    solids: [floor(0, 540), floor(1310, 1790), floor(2400, 2900), floor(3640, 4250), floor(4250, 4730), lawn(4730, 5100), floor(5100, 5440, 55)],
     waters: [pool(540, 1310), pool(1790, 2400), pool(2900, 3640)],
     buoys: [raft(605, 8, 0), raft(860, 43, 1.2), raft(1100, 18, 2.4),
-      raft(1990, 28, 1), raft(2215, 8, 2), raft(2940, 20, 0), raft(3430, 12, 2)],
-    movingPlatforms: [{ ...lift(3160, 56, 3230, 108), w: 185 }],
+      raft(1990, 28, 1), raft(2215, 8, 2), raft(2940, 20, 0), raft(3430, 12, 2), raft(4375, 15, 1), raft(4610, 43, 2.2), raft(4885, 10, .6)],
+    movingPlatforms: [{ ...lift(3160, 56, 3230, 108), w: 185 }, { ...lift(4310, 60, 4370, 132), w: 185 }],
     trampolines: [spring(1674, 810)],
     checkpoints: [flag(1440), flag(2460), flag(3720)],
     threats: [wind(2590, 2720)],
@@ -254,7 +254,7 @@ function buildStage5PonteJK() {
       ...flowers([440, 36], [580, 150], [684, 54], [810, 166], [930, 88], [1050, 190], [1170, 60]),
       snack(1340, 44), ...flowers([1590, 35], [1790, 217], [1880, 258], [2070, 72], [2210, 173]),
       ...flowers([2330, 52], [2660, 153], [2830, 36], [2960, 144], [3040, 62]),
-      snack(3260, 189, 'sushi'), ...flowers([3420, 184], [3520, 58], [3660, 134]),
+      snack(3260, 189, 'sushi'), ...flowers([3420, 184], [3520, 58], [3660, 134], [3910, 165], [4140, 78], [4330, 180], [4500, 88], [4700, 162], [4920, 82], [5070, 145]),
     ],
   };
 }

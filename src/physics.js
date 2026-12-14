@@ -15,8 +15,8 @@ export function createCharacter(id, x, y) {
   const isGirl = id === 'girl';
   return {
     id,
-    name: isGirl ? 'Sofia' : 'Lucas',
-    label: isGirl ? 'The Little Girl' : 'The Little Boy',
+    name: isGirl ? 'Grandma' : 'José',
+    label: isGirl ? 'Grandma' : 'José',
     x,
     y,
     vx: 0,

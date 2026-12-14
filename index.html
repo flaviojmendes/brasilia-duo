@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
   <div id="game-shell">
@@ -97,27 +97,31 @@
           <button class="stage-pill" data-stage="4">5. Ponte JK &amp; Alvorada</button>
         </div>
 
-        <p class="game-tagline">Choose your leader. Switch anytime!</p>
+        <div class="story-card" aria-label="The story">
+          <p>Rio de Janeiro, 1964. The girl who will become José’s grandmother leaves home for Brasília, a new capital rising across the Cerrado. She brings her courage, her tricycle, and a love of adventure.</p>
+          <p>Ireland, 2019. José is born. Years later, a mysterious doorway sends him into the Brasília of his grandmother’s childhood. The two meet across time, become a team, and set out to drive back the strange creatures threatening the city they both call home.</p>
+        </div>
+        <p class="game-tagline">Choose who leads. Work together to protect Brasília.</p>
         <div class="char-grid">
           <button id="pick-girl" class="char-card girl-card" type="button">
             <div class="char-portrait-wrap">
-              <img src="./assets/girl_full.png" alt="The Little Girl" />
+              <img src="./assets/girl_full.png" alt="José’s grandmother as a girl in 1960s Brasília" />
             </div>
             <div class="char-info">
-              <h2>The Little Girl</h2>
+              <h2>His Grandma</h2>
               <p class="char-role">Zoom on a red tricycle and jump higher.</p>
-              <span class="play-cta">Play as Girl →</span>
+              <span class="play-cta">Play as Grandma →</span>
             </div>
           </button>
 
           <button id="pick-boy" class="char-card boy-card" type="button">
             <div class="char-portrait-wrap">
-              <img src="./assets/boy_full.png" alt="The Little Boy with Blue Axolotl" />
+              <img src="./assets/boy_full.png" alt="José, born in Ireland in 2019, with his blue axolotl" />
             </div>
             <div class="char-info">
-              <h2>The Little Boy</h2>
+              <h2>José</h2>
               <p class="char-role">Summon axolotls to clear the way.</p>
-              <span class="play-cta">Play as Boy →</span>
+              <span class="play-cta">Play as José →</span>
             </div>
           </button>
         </div>
@@ -152,6 +156,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/game.js?v=10"></script>
+  <script type="module" src="./src/game.js?v=11"></script>
 </body>
 </html>
