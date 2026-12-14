@@ -2,11 +2,11 @@
 // Includes authentic landmarks, playful Cerrado threats, friendly capybaras, checkpoints, and Par Times
 
 export const STAGE_META = [
-  { id: 0, shortName: '1. Esplanada & Catedral', parTime: 24 },
-  { id: 1, shortName: '2. Congresso Nacional', parTime: 32 },
-  { id: 2, shortName: '3. Parque da Cidade', parTime: 26 },
-  { id: 3, shortName: '4. SQS 308 & Igrejinha', parTime: 34 },
-  { id: 4, shortName: '5. Ponte JK & Alvorada', parTime: 38 },
+  { id: 0, shortName: '1. Esplanada & Catedral', mission: 'Ride the fountains to the cathedral.', parTime: 32 },
+  { id: 1, shortName: '2. Congresso Nacional', mission: 'Cross the reflecting pools to reach Congress.', parTime: 41 },
+  { id: 2, shortName: '3. Parque da Cidade', mission: 'Chain spring jumps past the rocket playground.', parTime: 35 },
+  { id: 3, shortName: '4. SQS 308 & Igrejinha', mission: 'Climb the balconies or open the gates together.', parTime: 42 },
+  { id: 4, shortName: '5. Ponte JK & Alvorada', mission: 'Zoom through dust devils or call the axolotls.', parTime: 49 },
 ];
 
 export function getLevelCount() {
@@ -26,6 +26,8 @@ export function createLevel(index) {
   lvl.index = index;
   lvl.parTime = lvl.parTime || STAGE_META[index % STAGE_META.length].parTime;
   lvl.time = 0;
+  const finish = lvl.solids.find(s => s.x <= lvl.goal.x && s.x + s.w > lvl.goal.x);
+  lvl.goal.y = finish.y - lvl.goal.h;
   for (const [i, s] of lvl.solids.entries()) {
     const next = lvl.solids[i + 1];
     if (next && s.x + s.w === next.x && s.y === next.y) {
@@ -173,7 +175,7 @@ function buildStage1Esplanada() {
 function buildStage2Congresso() {
   return {
     ...course(1, 'afternoon', 4520, 'CONGRESSO'),
-    decorations: [tree(290), landmark('bandeira', 1560), landmark('congresso', 4470, 1.1), tree(3930)],
+    decorations: [tree(290), landmark('itamaraty', 930), landmark('bandeira', 1560), landmark('congresso', 4470, 1.1), tree(3700)],
     solids: [lawn(0, 610), floor(1200, 1450, 50), floor(1450, 2080), floor(2930, 3780), lawn(3780, 4250), floor(4250, 4770, 60)],
     waters: [pool(610, 1200), pool(2080, 2930)],
     movingPlatforms: [
@@ -195,18 +197,18 @@ function buildStage2Congresso() {
 function buildStage3ParqueCidade() {
   return {
     ...course(2, 'midday', 4650, 'TORRE DE TV'),
-    decorations: [landmark('foguetinho', 320, .85), tree(1540), tree(2370), landmark('torre', 4600), tree(4010)],
-    solids: [lawn(0, 1730), floor(1730, 2090), lawn(2090, 2760), floor(2950, 3160, 88), lawn(3160, 3890)],
-    trampolines: [spring(480), spring(790), spring(1100, 820), spring(2644, 825)],
+    decorations: [landmark('foguetinho', 320, .85), tree(1540), tree(2370), landmark('torre', 4600), tree(4360)],
+    solids: [lawn(0, 1730), floor(1730, 2090), lawn(2090, 2760), floor(2950, 3160, 88), lawn(3160, 3890), floor(4070, 4290, 70), lawn(4290, 4890)],
+    trampolines: [spring(480), spring(790), spring(1100, 820), spring(2644, 825), spring(3774, 815)],
     capybaras: [{ x: 1800, y: G - 32, power: 815 }],
     oneways: [balcony(1985, 155, 176)],
-    waters: [pool(2760, 2950)],
+    waters: [pool(2760, 2950), pool(3890, 4070)],
     threats: [bird(2260, 2400), bird(3240, 3350)],
-    checkpoints: [flag(1630), flag(2510)],
+    checkpoints: [flag(1630), flag(2510), flag(3550)],
     collectibles: [
       ...flowers([360, 36], [585, 184], [670, 220], [760, 150], [900, 184], [985, 220], [1070, 150]),
       snack(1300, 265), ...flowers([1420, 140], [1710, 38], [1850, 164]), snack(2075, 193, 'sushi'),
-      ...flowers([2330, 152], [2590, 35], [2760, 203], [2850, 257], [3040, 127], [3310, 150], [3650, 42], [3850, 136], [4010, 185], [4160, 92], [4300, 210], [4430, 125]),
+      ...flowers([2330, 152], [2590, 35], [2760, 203], [2850, 257], [3040, 127], [3310, 150], [3650, 42], [3880, 196], [3970, 255], [4110, 133], [4320, 46], [4430, 125]),
     ],
   };
 }
@@ -216,7 +218,7 @@ function buildStage3ParqueCidade() {
 function buildStage4SQS308() {
   return {
     ...course(3, 'golden', 4500, 'IGREJINHA'),
-    decorations: [landmark('superquadra', 750), tree(1580), landmark('superquadra', 2300), landmark('igrejinha', 4410, 1.1), tree(3950)],
+    decorations: [landmark('superquadra', 750), tree(1580), landmark('superquadra', 2300), landmark('igrejinha', 4410, 1.1), tree(3650), {type:'sign', x:3930, y:G-54, topText:'SQS 308', subText:'IGREJINHA →'}],
     solids: [lawn(0, 430), floor(430, 1440), lawn(1440, 1910), floor(1910, 2900), lawn(2900, 3780), floor(3780, 4180, 54), lawn(4180, 4750)],
     oneways: [balcony(470, 84), balcony(710, 173), balcony(955, 230, 195),
       balcony(1930, 86, 190), balcony(2150, 178, 210), balcony(2400, 251, 234)],
@@ -241,20 +243,20 @@ function buildStage4SQS308() {
 function buildStage5PonteJK() {
   return {
     ...course(4, 'sunset', 5200, 'ALVORADA!'),
-    decorations: [{ type: 'buriti', x: 260, y: G }, landmark('alvorada', 5210, 1.12), { type: 'buriti', x: 4650, y: G }],
-    solids: [floor(0, 540), floor(1310, 1790), floor(2400, 2900), floor(3640, 4250), floor(4250, 4730), lawn(4730, 5100), floor(5100, 5440, 55)],
-    waters: [pool(540, 1310), pool(1790, 2400), pool(2900, 3640)],
+    decorations: [{ type: 'buriti', x: 260, y: G }, landmark('alvorada', 5210, 1.12), { type: 'buriti', x: 4970, y: G }],
+    solids: [floor(0, 540), floor(1310, 1790), floor(2400, 2900), floor(3640, 4140), floor(4850, 5440)],
+    waters: [pool(540, 1310), pool(1790, 2400), pool(2900, 3640), pool(4140, 4850)],
     buoys: [raft(605, 8, 0), raft(860, 43, 1.2), raft(1100, 18, 2.4),
-      raft(1990, 28, 1), raft(2215, 8, 2), raft(2940, 20, 0), raft(3430, 12, 2), raft(4375, 15, 1), raft(4610, 43, 2.2), raft(4885, 10, .6)],
-    movingPlatforms: [{ ...lift(3160, 56, 3230, 108), w: 185 }, { ...lift(4310, 60, 4370, 132), w: 185 }],
+      raft(1990, 28, 1), raft(2215, 8, 2), raft(2940, 20, 0), raft(3430, 12, 2), raft(4190, 15, 1), raft(4650, 26, 2.2)],
+    movingPlatforms: [{ ...lift(3160, 56, 3230, 108), w: 185 }, { ...lift(4390, 44, 4450, 94), w: 185 }],
     trampolines: [spring(1674, 810)],
     checkpoints: [flag(1440), flag(2460), flag(3720)],
-    threats: [wind(2590, 2720)],
+    threats: [wind(2590, 2720), wind(3820, 3920)],
     collectibles: [
       ...flowers([440, 36], [580, 150], [684, 54], [810, 166], [930, 88], [1050, 190], [1170, 60]),
       snack(1340, 44), ...flowers([1590, 35], [1790, 217], [1880, 258], [2070, 72], [2210, 173]),
       ...flowers([2330, 52], [2660, 153], [2830, 36], [2960, 144], [3040, 62]),
-      snack(3260, 189, 'sushi'), ...flowers([3420, 184], [3520, 58], [3660, 134], [3910, 165], [4140, 78], [4330, 180], [4500, 88], [4700, 162], [4920, 82], [5070, 145]),
+      snack(3260, 189, 'sushi'), ...flowers([3420, 184], [3520, 58], [3660, 134], [3910, 165], [4140, 78], [4360, 164], [4510, 126], [4670, 174], [4760, 62], [4850, 146]),
     ],
   };
 }

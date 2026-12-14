@@ -10,9 +10,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="stylesheet" href="./styles.css?v=12" />
 </head>
 <body>
+  <dialog id="intro" aria-labelledby="chapter" aria-describedby="caption">
+    <canvas aria-hidden="true"></canvas>
+    <button type="button">Skip story →</button>
+    <progress max="22.5" value="0" aria-label="Story progress"></progress>
+    <section aria-live="polite">
+      <h2 id="chapter"></h2>
+      <p id="caption"></p>
+    </section>
+  </dialog>
   <div id="game-shell">
     <canvas id="game-canvas"></canvas>
 
@@ -25,7 +34,7 @@
             <img id="hud-partner-img" src="./assets/boy_avatar.png" alt="Following partner" />
           </div>
           <div class="active-meta">
-            <span id="hud-active-name">The Little Girl</span>
+            <span id="hud-active-name">Ane</span>
             <span id="hud-active-power">Shift: Red Tricycle Zoom</span>
           </div>
           <button id="btn-swap" class="btn-swap" title="Switch character (Tab or E)">⇄ Switch</button>
@@ -97,20 +106,19 @@
           <button class="stage-pill" data-stage="4">5. Ponte JK &amp; Alvorada</button>
         </div>
 
-        <div class="story-card" aria-label="The story">
-          <p>Rio de Janeiro, 1964. The girl who will become José’s grandmother leaves home for Brasília, a new capital rising across the Cerrado. She brings her courage, her tricycle, and a love of adventure.</p>
-          <p>Ireland, 2019. José is born. Years later, a mysterious doorway sends him into the Brasília of his grandmother’s childhood. The two meet across time, become a team, and set out to drive back the strange creatures threatening the city they both call home.</p>
+        <div class="story-line">
+          <button type="button" id="replay">▶ Watch story</button>
+          <span id="mission"></span>
         </div>
-        <p class="game-tagline">Choose who leads. Work together to protect Brasília.</p>
         <div class="char-grid">
           <button id="pick-girl" class="char-card girl-card" type="button">
             <div class="char-portrait-wrap">
               <img src="./assets/girl_full.png" alt="José’s grandmother as a girl in 1960s Brasília" />
             </div>
             <div class="char-info">
-              <h2>His Grandma</h2>
-              <p class="char-role">Zoom on a red tricycle and jump higher.</p>
-              <span class="play-cta">Play as Grandma →</span>
+              <h2>Ane</h2>
+              <p class="char-role">José’s grandma as a girl. Zoom on her tricycle.</p>
+              <span class="play-cta">Play as Ane →</span>
             </div>
           </button>
 
@@ -141,8 +149,8 @@
       <div class="modal-card clear-card">
         <div class="azulejo-strip"></div>
         <div class="clear-avatars">
-          <img src="./assets/girl_avatar.png" alt="The Little Girl laughing" />
-          <img src="./assets/boy_avatar.png" alt="The Little Boy smiling" />
+          <img src="./assets/girl_avatar.png" alt="Ane laughing" />
+          <img src="./assets/boy_avatar.png" alt="José smiling" />
         </div>
         <h2 id="clear-title" class="game-title">Stage Cleared!</h2>
         <div id="clear-stars" class="clear-stars"></div>
@@ -156,6 +164,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/game.js?v=11"></script>
+  <script type="module" src="./src/game.js?v=12"></script>
 </body>
 </html>

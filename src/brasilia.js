@@ -1,4 +1,4 @@
-import {makeCamera, promenade, deck, monument, shadow, actorShadow, bridge} from './depth.js?v=11';
+import {makeCamera, promenade, deck, monument, shadow, actorShadow, bridge} from './depth.js?v=12';
 // Realistic, painterly architectural rendering of Brasília, Brazil
 // Natural Planalto Central light, exposed white concrete (concreto aparente),
 // Pedra Portuguesa paving, Oscar Niemeyer monuments, Athos Bulcão tiles, and real Cerrado flora
@@ -700,14 +700,14 @@ export function drawIgrejinhaFatima(ctx, cx, baseY, scale = 1) {
   const tile = 18;
   for (let y = -66; y < 0; y += tile) {
     for (let x = -84; x < 84; x += tile) {
-      const alt = ((Math.floor(x / tile) + Math.floor(y / tile)) & 1) === 0;
-      ctx.fillStyle = alt ? '#1d65a8' : '#3d8bc7';
+      ctx.fillStyle='#1960a4';
+      ctx.fillRect(x,y,tile-1,tile-1);
+      ctx.fillStyle='#fffce9';
       ctx.beginPath();
-      ctx.moveTo(x + 9, y + 2);
-      ctx.lineTo(x + 16, y + 9);
-      ctx.lineTo(x + 9, y + 16);
-      ctx.lineTo(x + 2, y + 9);
-      ctx.closePath();
+      const dove=((x+84)/tile+(y+66)/tile)%3;
+      const points=dove ? [[2,3],[8,7],[15,2],[11,10],[14,14],[8,12],[4,15],[6,9]]
+                        : [[8,1],[10,7],[16,8],[10,10],[8,16],[6,10],[1,8],[6,7]];
+      for(const [u,v] of points)ctx.lineTo(x+u,y+v);
       ctx.fill();
     }
   }
@@ -782,6 +782,22 @@ export function drawLevelWorld(ctx, level, time, worldBottom = 900, actors = [])
     bridge(cam,34,gY,730,1880);
     plane(465,()=>drawLagoSailboat(ctx,550+Math.sin(time*.4)*22,gY,.96));
   }
+  if(level.theme==='morning') plane(540,()=>drawEsplanadaMinisterios(ctx,1370,gY,7));
+  if(level.theme==='midday'){
+    plane(420,()=>{
+      ctx.fillStyle='#5fb7c4';
+      ctx.beginPath();ctx.ellipse(2750,gY,600,40,0,0,Math.PI*2);ctx.fill();
+      for(let j=0;j<4;j++){
+        const x=2460+j*145+Math.sin(time*.6+j)*16;
+        const y=gY+Math.sin(j*2)*16;
+        ctx.fillStyle=['#ffc659','#ec7863','#fff3c9','#62c9ae'][j];
+        ctx.beginPath();ctx.ellipse(x,y,34,10,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#fff4c9';ctx.fillRect(x-16,y-35,3,33);ctx.fillRect(x+16,y-35,3,33);
+        ctx.fillRect(x-24,y-36,48,5);
+      }
+    });
+  }
+  if(level.theme==='sunset') plane(510,()=>drawLagoSailboat(ctx,3200+Math.sin(time*.35)*65,gY,1.35));
   const modeled = new Set();
   for(const dec of level.decorations){
     if(dec.type!=='landmark'||dec.x<left-850||dec.x>right+850)continue;

@@ -1,4 +1,5 @@
-import {foreground, skylineOffset} from './depth.js?v=11';
+import {installIntro} from './intro.js?v=12';
+import {foreground, skylineOffset} from './depth.js?v=12';
 // Main game loop, camera, screen shake, floating score popups, hearts, timer, and HUD wiring
 
 import {
@@ -12,10 +13,10 @@ import {
   aabb,
   clamp,
   lerp,
-} from './physics.js?v=11';
+} from './physics.js?v=12';
 import { drawCharacter } from './characters.js?v=8';
-import { drawBrasiliaBackground, drawLevelWorld, drawPostcard } from './brasilia.js?v=11';
-import { createLevel, getLevelCount, STAGE_META } from './levels.js?v=11';
+import { drawBrasiliaBackground, drawLevelWorld, drawPostcard } from './brasilia.js?v=12';
+import { createLevel, getLevelCount, STAGE_META } from './levels.js?v=12';
 import { SoundEngine } from './audio.js?v=6';
 
 const STORAGE_KEY = 'brasilia_duo_records_v3';
@@ -615,6 +616,7 @@ class BrasiliaDuoGame {
 
   loadStage(index, activeId, startPlaying = true) {
     this.stageIndex = index;
+    document.querySelector("#mission").textContent = STAGE_META[index].mission;
     this.activeId = activeId;
     this.level = createLevel(index);
     this.particles.reset(this.level);
@@ -727,7 +729,7 @@ class BrasiliaDuoGame {
 
     this.elActiveImg.src = isGirl ? './assets/girl_avatar.png' : './assets/boy_avatar.png';
     this.elPartnerImg.src = isGirl ? './assets/boy_avatar.png' : './assets/girl_avatar.png';
-    this.elActiveName.textContent = isGirl ? 'Grandma' : 'José';
+    this.elActiveName.textContent = isGirl ? 'Ane' : 'José';
     this.elActivePower.textContent = isGirl ? 'Shift: Red Tricycle Zoom' : 'Shift / X: Axolotl Squad!';
     document.getElementById('hud-active-badge').dataset.char = this.activeId;
     if (this.elTouchAbility) {
@@ -857,13 +859,13 @@ class BrasiliaDuoGame {
       if (threatRes) {
         const tx = threatRes.threat.x + threatRes.threat.w * 0.5;
         const ty = threatRes.threat.y;
-        if (threatRes.type === 'stomp') {
+        if (threatRes.type === 'stomp' || threatRes.type === 'dash') {
           this.stageStomps += 1;
           this.stageCollectionScore += 150;
           this.audio.playStomp();
           this._triggerShake(4, 0.14);
           this.particles.spawnSparkles(tx, ty, '#ffffff', 12);
-          this.particles.spawnPopup(tx, ty - 14, 'BOUNCE +150!', '#a6ffcb');
+          this.particles.spawnPopup(tx, ty - 14, threatRes.type === 'dash' ? 'ZOOM +150!' : 'BOUNCE +150!', '#a6ffcb');
           this._syncHud();
         } else if (threatRes.type === 'hit') {
           this.hearts = Math.max(0, this.hearts - 1);
@@ -982,9 +984,9 @@ class BrasiliaDuoGame {
     this._refreshStagePills();
 
     const isLast = this.stageIndex + 1 >= getLevelCount();
-    this.elClearTitle.textContent = isLast ? 'Brasília Is Safe!'  : `${this.level.name} Cleared!`;
+    this.elClearTitle.textContent = isLast ? 'Brasília Is Safe!' : `${this.level.name} Cleared!`;
     this.elClearDesc.textContent = isLast
-      ? `You and Grandma conquered all 5 Brasília landmarks! Total Adventure Score: ${this.totalRunScore.toLocaleString()} pts!`
+      ? `Ane and José stopped the storm together! Total Adventure Score: ${this.totalRunScore.toLocaleString()} pts!`
       : `Time: ${formatTime(this.stageElapsed)} (Par ${this.level.parTime}s)${isNewBest ? ' · 🏆 New Record!' : ''}`;
 
     this.elClearStars.innerHTML =
@@ -992,7 +994,7 @@ class BrasiliaDuoGame {
 
     this.elClearStats.innerHTML = `
       <div class="score-breakdown">
-        <div class="score-row"><span>🌼 Collections (${this.collectedBlossoms}/${this.totalBlossoms} blossoms, ${this.collectedSnacks}/${this.totalSnacks} snacks${this.stageStomps ? `, ${this.stageStomps} bounces` : ''})</span><strong>+${this.stageCollectionScore.toLocaleString()}</strong></div>
+        <div class="score-row"><span>🌼 Collections (${this.collectedBlossoms}/${this.totalBlossoms} blossoms, ${this.collectedSnacks}/${this.totalSnacks} snacks${this.stageStomps ? `, ${this.stageStomps} takedowns` : ''})</span><strong>+${this.stageCollectionScore.toLocaleString()}</strong></div>
         <div class="score-row"><span>⏱️ Time Bonus (${formatTime(this.stageElapsed)} vs ${this.level.parTime}s par)</span><strong>+${(baseFinish + timeBonus).toLocaleString()}</strong></div>
         <div class="score-row"><span>❤️ Hearts Bonus (${this.hearts}/${this.maxHearts})</span><strong>+${heartBonus.toLocaleString()}</strong></div>
         <div class="score-row score-total"><span>Stage Score <small>(Best: ${record.bestScore.toLocaleString()})</small></span><strong>${stageTotal.toLocaleString()} pts</strong></div>
@@ -1072,3 +1074,6 @@ class BrasiliaDuoGame {
 }
 
 window.brasiliaGame = new BrasiliaDuoGame();
+
+document.querySelector('#mission').textContent = STAGE_META[0].mission;
+installIntro();

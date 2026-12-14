@@ -15,8 +15,8 @@ export function createCharacter(id, x, y) {
   const isGirl = id === 'girl';
   return {
     id,
-    name: isGirl ? 'Grandma' : 'José',
-    label: isGirl ? 'Grandma' : 'José',
+    name: isGirl ? 'Ane' : 'José',
+    label: isGirl ? 'Ane' : 'José',
     x,
     y,
     vx: 0,
@@ -1008,6 +1008,11 @@ export function checkLeaderThreats(leader, level) {
       th.x + pad, th.y + pad, th.w - pad * 2, th.h - pad * 2
     )) {
       continue;
+    }
+
+    if (th.type === 'whirlwind' && leader.tricycleTimer > 0) {
+      th.stunTimer = 6.5;
+      return { type: 'dash', threat: th };
     }
 
     // Quero-Quero birds can be stomped from above!

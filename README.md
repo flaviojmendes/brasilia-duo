@@ -1,14 +1,16 @@
 # Brasília Duo
 
-A mobile-friendly 2.5D HTML5 Canvas platformer where you choose between two young explorers — José and his grandmother, first met when he travels back in time to her childhood — who stay together across five handcrafted Brasília, Brazil stages.
+Lead Ane and José through five stages of Brasília in this 2.5D platformer for mobile and desktop.
 
 ## Story
-José was born in Ireland in 2019. His grandmother grew up in Rio de Janeiro and moved to Brasília in the 1960s. A mysterious time crossing brings the boy to the Brasília of her childhood. Together, they protect the city from strange creatures.
+José was born in Ireland in 2019. His grandmother Ane moved from Rio de Janeiro to Brasília as a girl in the 1960s. A clock running backwards brings José to her childhood. Together, they take on the dust devils sweeping through the city.
+
+Choose **Watch story** to replay the opening. The game skips autoplay when reduced motion is enabled.
 
 ## Features
 - **Always-Together Duo Gameplay:** Control either character while your partner smoothly follows, hops gaps & threats, helps press 2x Duo switches, and lets you bounce off their shoulders for a team boost. Switch control anytime (`Tab` / `E` or the touch `⇄` button).
 - **Distinct Character Abilities:**
-  - **Grandma as a girl:** *Red Tricycle Zoom* (`Shift` / `X` / `🚲`) and nimble jumps.
+  - **Ane** *Red Tricycle Zoom* (`Shift` / `X` / `🚲`) lets Ane race through dust devils and stun them.
   - **José:** *Axolotl Squad* (`Shift` / `X`) — summons a squad of helper axolotls that seek out and knock out enemies (+150 pts) and help grab blossoms.
 - **Brasília Threats, Friendly Capybaras & Checkpoints:**
   - Dodge or bounce atop patrolling **Quero-Quero** birds (`+150 pts`) and leap over swirling **Redemoinho do Cerrado** dust devils.

@@ -91,12 +91,12 @@ export function promenade(cam,time,tree) {
       const u=project(x,y,z)[0];
       if(u<cam.left-140 || u>cam.right+140) continue;
       const h=65+noise(x)*99;
-      if(theme!=='midday' && z===960){
+      if(theme==='morning' && z===960){
         box(x,y-h,z,152,h,115,'#fff6df',warm?'#b68376':'#89b7c8','#587699');
         for(let i=9;i<h-8;i+=18) box(x+3,y-h+i,z-4,145,7,5,'#cbdadc','#437893','#60859b');
       }
-      plane(z,()=>{ctx.fillStyle="#23596155";ctx.beginPath();ctx.ellipse(x+27,y,65,10,0,0,tau);ctx.fill();});
-      if(z===675) plane(z,()=>tree(x+40,y,.52+noise(x+z)*.48));
+      if(z===675 || theme==="midday") plane(z,()=>{ctx.fillStyle="#23596155";ctx.beginPath();ctx.ellipse(x+27,y,65,10,0,0,tau);ctx.fill();});
+      if(z===675 || theme==='midday') plane(z,()=>tree(x+40,y,.52+noise(x+z)*.48));
     }
   }
   ctx.restore();
@@ -228,6 +228,31 @@ export function monument(cam,dec) {
   const {box,beam,face}=cam;
   const {x,y,kind}=dec;
   const z=320;
+  if(kind==='itamaraty'){
+    // Recessed glazing and a deep arcade above the reflecting pool.
+    const {ctx,plane}=cam;
+    box(x-360,y,z-168,720,8,312,'#62b4be','#e2eee4','#6193a3');
+    box(x-286,y-161,z+55,572,161,135,'#fff0cc','#31566b','#254454');
+    for(let i=-276;i<280;i+=19)
+      beam('#93c7ca',2,[x+i,y-150,z+52],[x+i,y,z+52]);
+    box(x-305,y-172,z,610,14,206,'#ffefcc','#bb8f69','#926c55');
+    plane(z,()=>{
+      for(let i=-300;i<300;i+=50){
+        const u=x+i;
+        ctx.fillStyle='#edc693';
+        ctx.beginPath();ctx.moveTo(u,y);ctx.lineTo(u,y-167);
+        ctx.lineTo(u+50,y-167);ctx.lineTo(u+50,y);ctx.lineTo(u+47,y);
+        ctx.bezierCurveTo(u+47,y-205,u+3,y-205,u+3,y);
+        ctx.fill();
+      }
+    });
+    for(let i=0;i<5;i++){
+      const a=i*tau/5;
+      const u=x-150+Math.cos(a)*20,v=y-30+Math.sin(a)*20;
+      box(u-14,v-13,z-98+i*4,28,26,13,'#fff','#f6f0dc','#9ab1bd');
+    }
+    return true;
+  }
   if(!['museu','catedral','congresso','superquadra','alvorada'].includes(kind))return false;
   const radius=kind==='museu'?207:kind==='alvorada'?320:246;
   box(x-radius,y,z-173,2*radius,Math.max(28,cam.ground-y+12),337,'#d7e6e3','#a0b7bc','#648599');
@@ -255,16 +280,28 @@ export function monument(cam,dec) {
         beam('#fffdf6',10,p,q);
       }
     }
+    // Freestanding campanile with four suspended bronze bells.
+    box(x-250,y-166,z,12,166,19,'#fff','#fff9ed','#9ab0ba');
+    for(let i=0;i<4;i++){
+      const h=161-i*30;
+      box(x-250,y-h,z-4,56,6,18,'#fff','#fff9ed','#9ab0ba');
+      lathe(cam,x-216,y-h+26,z,[[0,14],[6,10],[17,8],[21,2]]);
+      beam('#88633e',4,[x-216,y-h+23,z-13],[x-216,y-h+31,z-13]);
+    }
     beam('#fff',5,[x,y-207,z],[x,y-316,z]);
     beam('#fff',5,[x-19,y-294,z],[x+19,y-294,z]);
   } else if(kind==='congresso'||kind==='superquadra'){
     const tall=kind==='congresso';
     for(const offset of tall?[-60,12]:[-212]){
       const w=tall?48:424,h=tall?344:162;
-      box(x+offset,y-h,z,w,h,96,'#ffffff','#edeae1','#7993a6');
+      if(!tall){
+        for(let k=12;k<w;k+=52)box(x+offset+k,y-33,z+12,9,33,12,'#fff','#f1f0df','#789299');
+        box(x+offset,y-h-5,z-12,w,6,112,'#fff','#ffffef','#8b9b9e');
+      }
+      box(x+offset,y-h,z,w,tall?h:h-32,96,'#ffffff','#edeae1','#7993a6');
       for(let j=10;j<h-30;j+=tall?10:21)
         box(x+offset+5,y-h+j,z-2,w-10,tall?7:14,3,'#bde6ea','#376684','#506878');
-      if(!tall)for(let k=0;k<422;k+=30)box(x+offset+k,y-h,z-4,5,h,7,'#fff','#fffeea','#a5b5c3');
+      if(!tall)for(let k=0;k<422;k+=30)box(x+offset+k,y-h,z-4,5,h-32,7,'#fff','#fffeea','#a5b5c3');
     }
     if(tall){
       box(x-232,y-42,z-130,464,42,183,'#fff','#e8ece6','#7091a6');
@@ -273,12 +310,21 @@ export function monument(cam,dec) {
     }
   } else if(kind==='alvorada'){
     box(x-280,y-120,z,560,120,100,'#e1faff','#42748b','#2d506b');
-    for(let i=-280;i<280;i+=80){
-      for(const d of [1,-1]){
-        const a=x+i+40;
-        face('#fffbef',[a,y-120,z-24],[a+d*36,y-84,z-24],[a+d*41,y,z-24],[a+d*41,y-120,z-24]);
+    for(let j=0;j<3;j++)
+      box(x-280,y-95+j*35,z-3,560,4,8,'#a8e3f2','#97bfca','#538793');
+    cam.plane(z-28,()=>{
+      const c=cam.ctx;
+      c.fillStyle='#fffbea';
+      for(let i=-280;i<280;i+=80){
+        const u=x+i+40;
+        c.beginPath();c.moveTo(u,y-122);
+        c.bezierCurveTo(u+2,y-87,u+16,y-30,u+40,y-24);
+        c.quadraticCurveTo(u+4,y-22,u,y+6);
+        c.quadraticCurveTo(u-4,y-22,u-40,y-24);
+        c.bezierCurveTo(u-16,y-30,u-2,y-87,u,y-122);
+        c.fill();
       }
-    }
+    });
     box(x-300,y-129,z-50,600,10,160,'#fff','#fffae7','#658291');
   }
   return true;
